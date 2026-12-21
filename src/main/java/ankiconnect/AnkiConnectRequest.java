@@ -1,16 +1,31 @@
 package ankiconnect;
 
-import lombok.Getter;
-import lombok.Setter;
+import java.util.Objects;
 
-import java.util.Map;
+record AnkiConnectRequest<T>(String jsonrpc, int id, String method, T params) {
 
-@Getter
-@Setter
-class AnkiConnectRequest<T> {
+    public AnkiConnectRequest {
+        Objects.requireNonNull(jsonrpc, "jsonrpc must not be null");
+        Objects.requireNonNull(method, "method must not be null");
+    }
 
-    private String action;
-    private int version;
-    private Map<String, T> params;
-    private String key;
+    public static <T> AnkiConnectRequest<T> defaultRequest(String jsonrpc, int id, String action) {
+        return new AnkiConnectRequest<>(jsonrpc, id, action, null);
+    }
+
+    public AnkiConnectRequest<T> withJsonrpc(String jsonrpc) {
+        return new AnkiConnectRequest<>(jsonrpc, id, method, params);
+    }
+
+    public AnkiConnectRequest<T> withId(int id) {
+        return new AnkiConnectRequest<>(jsonrpc, id, method, params);
+    }
+
+    public AnkiConnectRequest<T> withAction(String action) {
+        return new AnkiConnectRequest<>(jsonrpc, id, action, params);
+    }
+
+    public AnkiConnectRequest<T> withParams(T params) {
+        return new AnkiConnectRequest<>(jsonrpc, id, method, params);
+    }
 }
