@@ -1,0 +1,46 @@
+name: Build
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+
+permissions:
+  contents: read
+
+jobs:
+  build-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Anki test image
+        run: docker build -t ankiconnect-java-test:ci .
+      - name: Save image
+        run: docker save ankiconnect-java-test:ci | gzip > ankiconnect-java-test.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ankiconnect-java-test-image
+          path: ankiconnect-java-test.tar.gz
+          retention-days: 1
+
+  test:
+    needs: build-image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: maven
+      - uses: actions/download-artifact@v4
+        with:
+          name: ankiconnect-java-test-image
+      - name: Load Anki test image
+        run: docker load < ankiconnect-java-test.tar.gz
+      - name: Build and test with Maven
+        run: mvn -B -ntp verify -Dankiconnect.test.image=ankiconnect-java-test:ci

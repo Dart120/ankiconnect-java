@@ -21,6 +21,7 @@ import org.testcontainers.images.builder.ImageFromDockerfile;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.shaded.com.fasterxml.jackson.databind.ObjectMapper;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
 
 import java.io.IOException;
 import java.net.URI;
@@ -33,20 +34,25 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
 
-//import static ankiconnect.AnkiConnect.log;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 @Testcontainers
 class NotesIT {
-    static ImageFromDockerfile image = new ImageFromDockerfile("ankiconnect-java-test",false)
-            .withDockerfile(Path.of("./Dockerfile"));
     @Container
-    static GenericContainer<?> anki =
-        new GenericContainer<>(image)
+    static GenericContainer<?> anki = ankiContainer()
             .withExposedPorts(8765)
             .waitingFor(Wait.forHttp("/").forStatusCode(200))
             .withStartupTimeout(Duration.ofMinutes(10));
+
+    private static GenericContainer<?> ankiContainer() {
+        String prebuiltImage = System.getProperty("ankiconnect.test.image");
+        if (prebuiltImage != null) {
+            return new GenericContainer<>(DockerImageName.parse(prebuiltImage));
+        }
+        return new GenericContainer<>(new ImageFromDockerfile("ankiconnect-java-test", false)
+                .withDockerfile(Path.of("./Dockerfile")));
+    }
 
     static AnkiConnect ankiClient;
     static HttpClient httpClient = HttpClient.newBuilder()
