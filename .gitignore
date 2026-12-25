@@ -46,3 +46,6 @@ bin/
 
 ### Maven ###
 target/
+
+### Local Anki data ###
+data/
