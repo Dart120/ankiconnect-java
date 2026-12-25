@@ -47,5 +47,8 @@ bin/
 ### Maven ###
 target/
 
-### Local Anki data ###
-data/
+### SQLite runtime files ###
+*.db-shm
+*.db-wal
+*.anki2-shm
+*.anki2-wal
