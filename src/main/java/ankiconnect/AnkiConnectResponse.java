@@ -9,12 +9,25 @@ import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 
 import java.io.IOException;
 
+/**
+ * A JSON-RPC 2.0 response envelope from the AnkiConnect v1 API: exactly one of {@code result}
+ * (success) or {@code error} (failure) is present.
+ *
+ * @param jsonrpc the JSON-RPC version
+ * @param id the id of the request this response belongs to
+ * @param result the successful result, or {@code null} on error
+ * @param error the structured API error, or {@code null} on success
+ */
 record AnkiConnectResponse<T>(String jsonrpc, int id, T result,
                                @JsonDeserialize(using = AnkiConnectResponse.ErrorDeserializer.class) ApiError error) {
 
     /** Sentinel code for plain-string errors, which carry no structured code. */
     static final int UNKNOWN_ERROR_CODE = -1;
 
+    /**
+     * Accepts both the v1 structured error object ({@code {code, message, data}}) and a legacy
+     * plain-string error, which is wrapped with {@link #UNKNOWN_ERROR_CODE}.
+     */
     static class ErrorDeserializer extends JsonDeserializer<ApiError> {
         @Override
         public ApiError deserialize(JsonParser p, DeserializationContext ctx) throws IOException {

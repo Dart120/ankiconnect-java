@@ -3,6 +3,13 @@ package ankiconnect.dto.shared;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 
+/**
+ * A unique identifier for an Anki entity (note, card, deck, ...).
+ *
+ * <p>Serializes as the bare id string on the wire.</p>
+ *
+ * @param id the identifier
+ */
 public record EntityId(String id) {
     @JsonValue
     public String id() {

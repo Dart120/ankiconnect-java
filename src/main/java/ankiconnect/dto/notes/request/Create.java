@@ -10,6 +10,17 @@ import java.util.Map;
 import java.util.Objects;
 
 
+/**
+ * Parameters for {@code notes.create}: creates a note together with its first card.
+ *
+ * @param noteType the note type to create
+ * @param deck the deck to create the note in
+ * @param fields the field values, keyed by field name
+ * @param tags the tags to add
+ * @param duplicates how to handle duplicate notes
+ * @param rejectEmptyQuestions whether notes with empty question fields are rejected
+ * @param session an optional session id
+ */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Create(Reference noteType,
                      Reference deck,

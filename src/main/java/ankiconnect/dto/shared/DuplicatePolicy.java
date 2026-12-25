@@ -2,6 +2,15 @@ package ankiconnect.dto.shared;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+/**
+ * Controls how the API handles duplicate notes during creation.
+ *
+ * @param allow whether duplicates are allowed at all
+ * @param scope the scope in which duplicates are checked, or {@code null}
+ * @param deck the deck reference the policy applies to, or {@code null}
+ * @param includeChildren whether subdecks are included in the scope
+ * @param acrossNoteTypes whether duplicates are checked across note types
+ */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record DuplicatePolicy(boolean allow, Scope scope, Reference deck, boolean includeChildren, boolean acrossNoteTypes) {
 

@@ -7,6 +7,12 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Parameters for {@code notes.getMany}.
+ *
+ * @param ids the notes to retrieve
+ * @param session an optional session id
+ */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record GetMany(List<EntityId> ids, SessionId session) {
 

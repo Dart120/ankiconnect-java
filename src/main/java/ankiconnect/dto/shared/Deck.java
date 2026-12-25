@@ -4,6 +4,14 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.util.Objects;
 
+/**
+ * A deck entity, as used by the deck endpoints (not yet implemented by this client).
+ *
+ * @param id the deck id, or {@code null} when creating a new deck
+ * @param name the deck name
+ * @param kind the deck kind, or {@code null} for the default
+ * @param presetId the id of the deck's preset, or {@code null}
+ */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Deck(EntityId id, String name, Kind kind, EntityId presetId) {
 

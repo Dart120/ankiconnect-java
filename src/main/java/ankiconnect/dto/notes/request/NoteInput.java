@@ -8,6 +8,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+/**
+ * A note description used by the validate and createMany endpoints.
+ *
+ * @param noteType the note type
+ * @param deck the deck
+ * @param fields the field values, keyed by field name
+ * @param tags the tags to add
+ * @param duplicates how to handle duplicate notes
+ * @param rejectEmptyQuestions whether notes with empty question fields are rejected; {@code null}
+ *                            applies the API default
+ */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record NoteInput(Reference noteType,
                         Reference deck,

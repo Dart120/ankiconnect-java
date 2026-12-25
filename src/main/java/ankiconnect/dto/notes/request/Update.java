@@ -6,6 +6,13 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.util.Objects;
 
+/**
+ * Parameters for {@code notes.update}.
+ *
+ * @param id the note to update
+ * @param patch the changes to apply
+ * @param session an optional session id
+ */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Update(EntityId id, NotePatch patch, SessionId session) {
 

@@ -5,6 +5,13 @@ import com.fasterxml.jackson.annotation.JsonValue;
 
 import java.util.Objects;
 
+/**
+ * An opaque session identifier passed through to the API with selected requests.
+ *
+ * <p>Serializes as the bare session string on the wire.</p>
+ *
+ * @param sessionId the session identifier; must not be empty
+ */
 public record SessionId(String sessionId) {
 
     public SessionId {

@@ -2,6 +2,12 @@ package ankiconnect.dto.shared;
 
 import java.util.Objects;
 
+/**
+ * A sort order for paginated results.
+ *
+ * @param column the column to sort by
+ * @param direction {@code "ascending"} or {@code "descending"}
+ */
 public record Sort(String column, String direction) {
 
     public Sort {

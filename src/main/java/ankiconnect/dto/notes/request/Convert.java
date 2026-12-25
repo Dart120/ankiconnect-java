@@ -9,6 +9,16 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Parameters for {@code notes.convert}: executes a previously planned note conversion.
+ *
+ * @param ids the notes to convert
+ * @param target the target note type
+ * @param fields the field mappings from source to target
+ * @param templates the template mappings from source to target
+ * @param planToken the token returned by {@code notes.planConversion}
+ * @param session an optional session id
+ */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Convert(List<EntityId> ids,
                       Reference target,

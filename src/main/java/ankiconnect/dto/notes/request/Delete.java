@@ -7,6 +7,12 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Parameters for {@code notes.delete}.
+ *
+ * @param ids the notes to delete
+ * @param session an optional session id
+ */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Delete(List<EntityId> ids, SessionId session) {
 
