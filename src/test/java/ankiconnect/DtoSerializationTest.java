@@ -5,6 +5,17 @@ import ankiconnect.access.response.PermissionStatus;
 import ankiconnect.api.request.Command;
 import ankiconnect.api.request.Execute;
 import ankiconnect.api.response.Description;
+import ankiconnect.cards.request.GetMany;
+import ankiconnect.cards.request.Move;
+import ankiconnect.cards.request.Render;
+import ankiconnect.cards.request.SetFlags;
+import ankiconnect.cards.request.SetSuspended;
+import ankiconnect.cards.response.Card;
+import ankiconnect.cards.response.CardFlagItem;
+import ankiconnect.cards.response.CardGetItem;
+import ankiconnect.cards.response.CardMoveItem;
+import ankiconnect.cards.response.CardSuspensionItem;
+import ankiconnect.cards.response.RenderedCard;
 import ankiconnect.collection.request.Refresh;
 import ankiconnect.collection.request.RefreshTarget;
 import ankiconnect.collection.request.Sync;
@@ -26,8 +37,12 @@ import ankiconnect.operations.response.CancelResult;
 import ankiconnect.profiles.request.Switch;
 import ankiconnect.profiles.response.Profile;
 import ankiconnect.shared.BatchItem;
+import ankiconnect.shared.CardQueue;
 import ankiconnect.shared.Collection;
+import ankiconnect.shared.Due;
+import ankiconnect.shared.DueKind;
 import ankiconnect.shared.EntityId;
+import ankiconnect.shared.EntitySummary;
 import ankiconnect.shared.Items;
 import ankiconnect.shared.Kind;
 import ankiconnect.shared.Operation;
@@ -36,14 +51,15 @@ import ankiconnect.shared.OperationState;
 import ankiconnect.shared.Reference;
 import ankiconnect.shared.Scope;
 import ankiconnect.shared.Scheduler;
+import ankiconnect.shared.SchedulingType;
 import ankiconnect.shared.SessionId;
-import ankiconnect.shared.Sort;
 import ankiconnect.tags.request.Add;
 import ankiconnect.tags.request.Remove;
 import ankiconnect.tags.request.Replace;
 import ankiconnect.tags.response.TagAddItem;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -55,7 +71,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 class DtoSerializationTest {
 
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
     @Test
     void getSerializesIdAndBareSessionString() throws Exception {
@@ -469,5 +485,132 @@ class DtoSerializationTest {
     void cancelResultDeserializes() throws Exception {
         assertThat(mapper.readValue("{\"requested\":true}", CancelResult.class).requested()).isTrue();
         assertThat(mapper.readValue("{\"requested\":false}", CancelResult.class).requested()).isFalse();
+    }
+
+    @Test
+    void cardRequestsSerialize() throws Exception {
+        var cardId = new EntityId("1700000000001");
+        var deck = new Reference(null, "My Deck");
+        assertThat(mapper.writeValueAsString(ankiconnect.cards.request.Get.of(cardId)))
+                .isEqualTo("{\"id\":\"1700000000001\"}");
+        assertThat(mapper.writeValueAsString(GetMany.of(List.of(cardId))))
+                .isEqualTo("{\"ids\":[\"1700000000001\"]}");
+        assertThat(mapper.writeValueAsString(Move.of(List.of(cardId), deck)))
+                .isEqualTo("{\"ids\":[\"1700000000001\"],\"deck\":{\"name\":\"My Deck\"}}");
+        assertThat(mapper.writeValueAsString(Render.of(cardId)))
+                .isEqualTo("{\"id\":\"1700000000001\"}");
+        assertThat(mapper.writeValueAsString(ankiconnect.cards.request.Search.of("deck:Default")))
+                .isEqualTo("{\"query\":\"deck:Default\"}");
+        assertThat(mapper.writeValueAsString(SetFlags.of(List.of(cardId), 3)))
+                .isEqualTo("{\"ids\":[\"1700000000001\"],\"flag\":3}");
+        assertThat(mapper.writeValueAsString(SetSuspended.of(List.of(cardId), true)))
+                .isEqualTo("{\"ids\":[\"1700000000001\"],\"suspended\":true}");
+    }
+
+    @Test
+    void cardRequestsRejectInvalidInput() {
+        var cardId = new EntityId("1700000000001");
+        assertThatExceptionOfType(IllegalStateException.class)
+                .isThrownBy(() -> SetFlags.of(List.of(cardId), 8));
+        assertThatExceptionOfType(IllegalStateException.class)
+                .isThrownBy(() -> SetFlags.of(List.of(cardId), -1));
+        assertThatExceptionOfType(IllegalStateException.class)
+                .isThrownBy(() -> new Due(DueKind.TIMESTAMP, 1, java.time.Instant.now(), null));
+        assertThatExceptionOfType(IllegalStateException.class)
+                .isThrownBy(() -> new Due(DueKind.POSITION, null, null, null));
+    }
+
+    @Test
+    void cardDeserializesWithSchedulingState() throws Exception {
+        var card = mapper.readValue("""
+                {
+                  "id": "1700000000001",
+                  "noteId": "1700000000000",
+                  "deck": {"id": "1", "name": "Default"},
+                  "homeDeck": null,
+                  "templateIndex": 0,
+                  "flags": 2,
+                  "modifiedAt": "2026-12-26T10:15:30Z",
+                  "scheduling": {
+                    "type": "review",
+                    "queue": "review",
+                    "due": {"kind": "timestamp", "at": "2026-12-27T04:00:00Z"},
+                    "intervalDays": 10,
+                    "learningIntervalSeconds": null,
+                    "remainingSteps": 0,
+                    "repetitions": 5,
+                    "lapses": 1,
+                    "sm2EasePermille": 2500,
+                    "fsrsMemory": {"difficulty": 5.5, "stabilityDays": 12.0},
+                    "desiredRetention": 0.9
+                  }
+                }""", Card.class);
+        assertThat(card.id()).isEqualTo(new EntityId("1700000000001"));
+        assertThat(card.noteId()).isEqualTo(new EntityId("1700000000000"));
+        assertThat(card.deck()).isEqualTo(new EntitySummary(new EntityId("1"), "Default"));
+        assertThat(card.homeDeck()).isNull();
+        assertThat(card.flags()).isEqualTo(2);
+        assertThat(card.modifiedAt()).isEqualTo(java.time.Instant.parse("2026-12-26T10:15:30Z"));
+        var scheduling = card.scheduling();
+        assertThat(scheduling.type()).isEqualTo(SchedulingType.REVIEW);
+        assertThat(scheduling.queue()).isEqualTo(CardQueue.REVIEW);
+        assertThat(scheduling.due().kind()).isEqualTo(DueKind.TIMESTAMP);
+        assertThat(scheduling.due().at()).isEqualTo(java.time.Instant.parse("2026-12-27T04:00:00Z"));
+        assertThat(scheduling.sm2EasePermille()).isEqualTo(2500);
+        assertThat(scheduling.fsrsMemory()).isNotNull().satisfies(memory -> {
+            assertThat(memory.difficulty()).isEqualTo(5.5);
+            assertThat(memory.stabilityDays()).isEqualTo(12.0);
+        });
+        assertThat(scheduling.desiredRetention()).isEqualTo(0.9);
+    }
+
+    @Test
+    void cardDueDeserializesAllKinds() throws Exception {
+        assertThat(mapper.readValue("{\"kind\":\"position\",\"position\":42}", Due.class).position())
+                .isEqualTo(42);
+        assertThat(mapper.readValue("{\"kind\":\"day\",\"day\":3}", Due.class).day()).isEqualTo(3);
+    }
+
+    @Test
+    void cardItemsDeserializeResultAndErrorVariants() throws Exception {
+        var getJson = """
+                {"items":[
+                  {"index":0,"result":{"id":"1","noteId":"0","deck":{"name":"Default"},
+                    "templateIndex":0,"flags":0,"modifiedAt":"2026-12-26T10:15:30Z",
+                    "scheduling":{"type":"new","queue":"new","due":{"kind":"position","position":1},
+                      "intervalDays":0,"remainingSteps":0,"repetitions":0,"lapses":0,"sm2EasePermille":0}}},
+                  {"index":1,"error":{"code":1001,"message":"Card not found.","data":{"type":"notFound"}}}
+                ]}""";
+        var getItems = mapper.readValue(getJson, new TypeReference<Items<CardGetItem>>() { });
+        assertThat(getItems.items()).hasSize(2);
+        assertThat(getItems.items().get(0).isError()).isFalse();
+        assertThat(getItems.items().get(0).result().id()).isEqualTo(new EntityId("1"));
+        assertThat(getItems.items().get(1).isError()).isTrue();
+        assertThat(getItems.items().get(1).error().code()).isEqualTo(1001);
+
+        var ackJson = """
+                {"items":[
+                  {"index":0,"result":{"changed":true}},
+                  {"index":1,"error":{"code":1009,"message":"Invalid state.","data":{"type":"invalidState"}}}
+                ]}""";
+        var flagItems = mapper.readValue(ackJson, new TypeReference<Items<CardFlagItem>>() { });
+        assertThat(flagItems.items().get(0).isError()).isFalse();
+        assertThat(flagItems.items().get(0).result().changed()).isTrue();
+        assertThat(flagItems.items().get(1).isError()).isTrue();
+        var moveItems = mapper.readValue(ackJson, new TypeReference<Items<CardMoveItem>>() { });
+        assertThat(moveItems.items().get(1).error().code()).isEqualTo(1009);
+        var suspensionItems = mapper.readValue(ackJson, new TypeReference<Items<CardSuspensionItem>>() { });
+        assertThat(suspensionItems.items().get(1).error().code()).isEqualTo(1009);
+    }
+
+    @Test
+    void renderedCardDeserializes() throws Exception {
+        var rendered = mapper.readValue("""
+                {"cardId":"1","questionHtml":"<p>Front</p>","answerHtml":"<p>Back</p>","css":"body {}"}""",
+                RenderedCard.class);
+        assertThat(rendered.cardId()).isEqualTo(new EntityId("1"));
+        assertThat(rendered.questionHtml()).isEqualTo("<p>Front</p>");
+        assertThat(rendered.answerHtml()).isEqualTo("<p>Back</p>");
+        assertThat(rendered.css()).isEqualTo("body {}");
     }
 }

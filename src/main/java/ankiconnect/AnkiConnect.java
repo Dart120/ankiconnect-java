@@ -2,11 +2,13 @@ package ankiconnect;
 
 import ankiconnect.access.Access;
 import ankiconnect.api.Api;
+import ankiconnect.cards.Cards;
 import ankiconnect.collection.Collection;
 import ankiconnect.decks.Decks;
 import ankiconnect.notes.Notes;
 import ankiconnect.operations.Operations;
 import ankiconnect.profiles.Profiles;
+import ankiconnect.shared.ApiError;
 import ankiconnect.tags.Tags;
 
 /**
@@ -14,23 +16,23 @@ import ankiconnect.tags.Tags;
  *
  * <p>The endpoint groups are exposed as record components: {@link #api()}, {@link #access()},
  * {@link #profiles()}, {@link #operations()}, {@link #notes()}, {@link #decks()},
- * {@link #collection()}, and {@link #tags()}. For example
+ * {@link #cards()}, {@link #collection()}, and {@link #tags()}. For example
  * {@code client.notes().createCard(...)} calls {@code notes.create}. Requests are sent as
  * JSON-RPC 2.0 envelopes over HTTP to {@code /api/v1} on the AnkiConnect host.</p>
  *
  * <p>Error handling works on two levels:</p>
  * <ul>
  *   <li>Top-level API errors (and transport failures) throw {@link AnkiConnectException}, which
- *       carries the structured {@link ankiconnect.shared.ApiError} when the API returned one.</li>
+ *       carries the structured {@link ApiError} when the API returned one.</li>
  *   <li>Batch endpoints return one result item per input element; failed elements carry their own
- *       {@link ankiconnect.shared.ApiError} instead of throwing.</li>
+ *       {@link ApiError} instead of throwing.</li>
  * </ul>
  *
- * <p>Currently implemented: the {@code notes.*}, {@code collection.*},
+ * <p>Currently implemented: the {@code notes.*}, {@code cards.*}, {@code collection.*},
  * {@code decks.*}, and {@code tags.*} endpoint groups, plus {@code api.describe},
  * {@code api.execute}, {@code access.requestPermission}, the {@code profiles.*} endpoints, and
  * {@code operations.get} / {@code operations.cancel} for tracking operation-based methods. Other
- * endpoint groups (cards, models, scheduling, ...) are not yet covered.</p>
+ * endpoint groups (models, scheduling, ...) are not yet covered.</p>
  *
  * @param api the {@code api.*} endpoints (describe, execute)
  * @param access the {@code access.*} endpoints (requestPermission)
@@ -38,6 +40,8 @@ import ankiconnect.tags.Tags;
  * @param operations the {@code operations.*} endpoints (get, cancel, waitForOperation)
  * @param notes the {@code notes.*} endpoints
  * @param decks the {@code decks.*} endpoints
+ * @param cards the {@code cards.*} endpoints (get, getMany, move, render, search, setFlags,
+ *              setSuspended)
  * @param collection the {@code collection.*} endpoints (get, sync, refresh, checkIntegrity, undo)
  * @param tags the {@code tags.*} endpoints
  */
@@ -47,6 +51,7 @@ public record AnkiConnect(Api api,
                           Operations operations,
                           Notes notes,
                           Decks decks,
+                          Cards cards,
                           Collection collection,
                           Tags tags) {
 
@@ -83,7 +88,7 @@ public record AnkiConnect(Api api,
      */
     AnkiConnect(AnkiConnectHttpClient client) {
         this(new Api(client), new Access(client), new Profiles(client), new Operations(client),
-                new Notes(client), new Decks(client), new Collection(client),
+                new Notes(client), new Decks(client), new Cards(client), new Collection(client),
                 new Tags(client));
     }
 }
