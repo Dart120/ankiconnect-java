@@ -35,8 +35,8 @@ Then depend on it:
 
 Every public method on the endpoint group classes — obtained via `AnkiConnect`'s accessors
 (`anki.notes()`, `anki.decks()`, ...) — maps to one AnkiConnect v1 endpoint. Currently the
-`notes.*`, `cards.*`, `noteTypes.*`, `collection.*`, `decks.*`, and `tags.*` groups plus
-discovery, access, profiles, and operation tracking are implemented:
+`notes.*`, `cards.*`, `noteTypes.*`, `collection.*`, `decks.*`, `tags.*`, and `deckPresets.*`
+groups plus discovery, access, profiles, and operation tracking are implemented:
 
 | Method              | Endpoint                   |
 |---------------------|----------------------------|
@@ -69,6 +69,12 @@ discovery, access, profiles, and operation tracking are implemented:
 | `getTemplateUsage`  | `noteTypes.getTemplateUsage` |
 | `replaceNoteTypeText` | `noteTypes.replaceText` |
 | `deleteUnusedNoteTypes` | `noteTypes.deleteUnused` |
+| `listDeckPresets`   | `deckPresets.list`         |
+| `getDeckPreset`     | `deckPresets.get`          |
+| `createDeckPreset`  | `deckPresets.create`       |
+| `updateDeckPreset`  | `deckPresets.update`       |
+| `assignDeckPreset`  | `deckPresets.assign`       |
+| `deleteDeckPreset`  | `deckPresets.delete`       |
 | `getCollection`     | `collection.get`           |
 | `syncCollection`    | `collection.sync`          |
 | `refreshCollection` | `collection.refresh`       |

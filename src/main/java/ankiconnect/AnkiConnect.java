@@ -4,6 +4,7 @@ import ankiconnect.access.Access;
 import ankiconnect.api.Api;
 import ankiconnect.cards.Cards;
 import ankiconnect.collection.Collection;
+import ankiconnect.deckPresets.DeckPresets;
 import ankiconnect.decks.Decks;
 import ankiconnect.notes.Notes;
 import ankiconnect.noteTypes.NoteTypes;
@@ -30,7 +31,8 @@ import ankiconnect.tags.Tags;
  * </ul>
  *
  * <p>Currently implemented: the {@code notes.*}, {@code cards.*}, {@code collection.*},
- * {@code decks.*}, {@code tags.*}, and {@code noteTypes.*} endpoint groups, plus
+ * {@code decks.*}, {@code tags.*}, {@code noteTypes.*}, and {@code deckPresets.*} endpoint
+ * groups, plus
  * {@code api.describe},
  * {@code api.execute}, {@code access.requestPermission}, the {@code profiles.*} endpoints, and
  * {@code operations.get} / {@code operations.cancel} for tracking operation-based methods. Other
@@ -56,7 +58,8 @@ public record AnkiConnect(Api api,
                           Cards cards,
                           Collection collection,
                           Tags tags,
-                          NoteTypes noteTypes) {
+                          NoteTypes noteTypes,
+                          DeckPresets deckPresets) {
 
     /**
      * Creates a client for AnkiConnect running on {@code localhost:8765} (the plugin's default).
@@ -92,6 +95,6 @@ public record AnkiConnect(Api api,
     AnkiConnect(AnkiConnectHttpClient client) {
         this(new Api(client), new Access(client), new Profiles(client), new Operations(client),
                 new Notes(client), new Decks(client), new Cards(client), new Collection(client),
-                new Tags(client), new NoteTypes(client));
+                new Tags(client), new NoteTypes(client), new DeckPresets(client));
     }
 }

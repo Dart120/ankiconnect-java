@@ -19,6 +19,11 @@ import ankiconnect.collection.request.Sync;
 import ankiconnect.collection.response.IntegrityResult;
 import ankiconnect.collection.response.SyncResult;
 import ankiconnect.collection.response.UndoResult;
+import ankiconnect.deckPresets.request.Assign;
+import ankiconnect.deckPresets.response.DeckPreset;
+import ankiconnect.deckPresets.response.LeechAction;
+import ankiconnect.deckPresets.response.PresetPatch;
+import ankiconnect.deckPresets.response.ReviewOrder;
 import ankiconnect.decks.request.Delete;
 import ankiconnect.decks.request.GetCounts;
 import ankiconnect.decks.request.Update;
@@ -795,5 +800,64 @@ class DtoSerializationTest {
         assertThat(items.items().get(0).result().changed()).isTrue();
         assertThat(items.items().get(1).isError()).isTrue();
         assertThat(items.items().get(1).error().code()).isEqualTo(1001);
+    }
+
+    @Test
+    void deckPresetDeserializes() throws Exception {
+        var preset = mapper.readValue("""
+                {"id":"7","name":"IT-Preset",
+                 "settings":{"newPerDay":25,"reviewOrder":"dayThenDeck","buryNew":true,"learnStepsMinutes":[1,10]},
+                 "modifiedAt":"2026-01-01T00:00:00.000Z"}""", DeckPreset.class);
+        assertThat(preset.id()).isEqualTo(new EntityId("7"));
+        assertThat(preset.name()).isEqualTo("IT-Preset");
+        assertThat(preset.settings().newPerDay()).isEqualTo(25);
+        assertThat(preset.settings().reviewOrder()).isEqualTo(ReviewOrder.DAY_THEN_DECK);
+        assertThat(preset.settings().buryNew()).isTrue();
+        assertThat(preset.settings().learnStepsMinutes()).containsExactly(1.0, 10.0);
+        assertThat(preset.modifiedAt()).isEqualTo(java.time.Instant.parse("2026-01-01T00:00:00Z"));
+    }
+
+    @Test
+    void presetPatchRequiresAtLeastOneSetting() throws Exception {
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> new PresetPatch(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null));
+        var json = mapper.writeValueAsString(new PresetPatch(null, null, null, null, null, 20, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null));
+        assertThat(json).isEqualTo("{\"newPerDay\":20}");
+    }
+
+    @Test
+    void deckPresetCreateSerializes() throws Exception {
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> ankiconnect.deckPresets.request.Create.of(""));
+        var json = mapper.writeValueAsString(ankiconnect.deckPresets.request.Create.of(
+                "IT-Preset", new Reference(null, "Default")));
+        assertThat(json).isEqualTo("{\"name\":\"IT-Preset\",\"cloneFrom\":{\"name\":\"Default\"}}");
+    }
+
+    @Test
+    void deckPresetUpdateRequiresNameOrSettings() throws Exception {
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> ankiconnect.deckPresets.request.Update.of(new Reference(null, "Default")));
+        var update = new ankiconnect.deckPresets.request.Update(
+                new Reference(null, "Default"), "Renamed", null, null, null);
+        var json = mapper.writeValueAsString(update);
+        assertThat(json).isEqualTo("{\"preset\":{\"name\":\"Default\"},\"name\":\"Renamed\"}");
+    }
+
+    @Test
+    void deckPresetAssignAndDeleteSerialize() throws Exception {
+        var assign = Assign.of(List.of(new Reference(null, "Default")), new Reference(null, "IT-Preset"));
+        assertThat(mapper.writeValueAsString(assign))
+                .isEqualTo("{\"decks\":[{\"name\":\"Default\"}],\"preset\":{\"name\":\"IT-Preset\"}}");
+        var delete = ankiconnect.deckPresets.request.Delete.of(new Reference(null, "IT-Preset"),
+                new Reference(null, "Default"));
+        assertThat(mapper.writeValueAsString(delete))
+                .isEqualTo("{\"preset\":{\"name\":\"IT-Preset\"},\"replacement\":{\"name\":\"Default\"}}");
+    }
+
+    @Test
+    void presetEnumsSerializeLowercase() throws Exception {
+        assertThat(mapper.writeValueAsString(ReviewOrder.DAY_THEN_DECK)).isEqualTo("\"dayThenDeck\"");
+        assertThat(mapper.readValue("\"tagOnly\"", LeechAction.class)).isEqualTo(LeechAction.TAG_ONLY);
     }
 }
