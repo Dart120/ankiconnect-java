@@ -1,6 +1,7 @@
 package ankiconnect;
 
 import ankiconnect.access.Access;
+import ankiconnect.advanced.Advanced;
 import ankiconnect.api.Api;
 import ankiconnect.application.Application;
 import ankiconnect.browser.Browser;
@@ -30,7 +31,7 @@ import ankiconnect.tags.Tags;
  * {@link #cards()}, {@link #collection()}, {@link #tags()}, {@link #noteTypes()},
  * {@link #deckPresets()}, {@link #scheduling()}, {@link #reviews()}, {@link #media()},
  * {@link #packages()}, {@link #statistics()}, {@link #application()}, {@link #browser()},
- * {@link #editors()}, and {@link #reviewer()}. For example
+ * {@link #editors()}, {@link #reviewer()}, and {@link #advanced()}. For example
  * {@code client.notes().createCard(...)} calls {@code notes.create}. Requests are sent as
  * JSON-RPC 2.0 envelopes over HTTP to {@code /api/v1} on the AnkiConnect host.</p>
  *
@@ -42,14 +43,13 @@ import ankiconnect.tags.Tags;
  *       {@link ApiError} instead of throwing.</li>
  * </ul>
  *
- * <p>Currently implemented: the {@code notes.*}, {@code cards.*}, {@code collection.*},
+ * <p>Implemented: the {@code notes.*}, {@code cards.*}, {@code collection.*},
  * {@code decks.*}, {@code tags.*}, {@code noteTypes.*}, {@code deckPresets.*},
- * {@code scheduling.*}, {@code reviews.*}, {@code media.*}, {@code packages.*}, and
- * {@code statistics.*}, {@code application.*}, {@code browser.*}, {@code editors.*}, and
- * {@code reviewer.*} endpoint groups, plus {@code api.describe},
+ * {@code scheduling.*}, {@code reviews.*}, {@code media.*}, {@code packages.*},
+ * {@code statistics.*}, {@code application.*}, {@code browser.*}, {@code editors.*},
+ * {@code reviewer.*}, and {@code advanced.*} endpoint groups, plus {@code api.describe},
  * {@code api.execute}, {@code access.requestPermission}, the {@code profiles.*} endpoints, and
- * {@code operations.get} / {@code operations.cancel} for tracking operation-based methods. Other
- * endpoint groups (advanced) are not yet covered.</p>
+ * {@code operations.get} / {@code operations.cancel} for tracking operation-based methods.</p>
  *
  * @param api the {@code api.*} endpoints (describe, execute)
  * @param access the {@code access.*} endpoints (requestPermission)
@@ -76,6 +76,7 @@ import ankiconnect.tags.Tags;
  * @param editors the {@code editors.*} endpoints (openAdd, openNote, updateDraft)
  * @param reviewer the {@code reviewer.*} endpoints (get, showQuestion, showAnswer, playAudio,
  *              startTimer, answer)
+ * @param advanced the {@code advanced.*} endpoints (cards.update, reviews.import)
  */
 public record AnkiConnect(Api api,
                           Access access,
@@ -96,7 +97,8 @@ public record AnkiConnect(Api api,
                           Application application,
                           Browser browser,
                           Editors editors,
-                          Reviewer reviewer) {
+                          Reviewer reviewer,
+                          Advanced advanced) {
 
     /**
      * Creates a client for AnkiConnect running on {@code localhost:8765} (the plugin's default).
@@ -135,6 +137,7 @@ public record AnkiConnect(Api api,
                 new Tags(client), new NoteTypes(client), new DeckPresets(client),
                 new Scheduling(client), new Reviews(client), new Media(client),
                 new Packages(client), new Statistics(client), new Application(client),
-                new Browser(client), new Editors(client), new Reviewer(client));
+                new Browser(client), new Editors(client), new Reviewer(client),
+                new Advanced(client));
     }
 }

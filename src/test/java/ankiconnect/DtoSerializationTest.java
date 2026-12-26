@@ -7,6 +7,10 @@ import ankiconnect.application.response.ExitResult;
 import ankiconnect.browser.request.Open;
 import ankiconnect.browser.request.Select;
 import ankiconnect.browser.response.BrowserState;
+import ankiconnect.advanced.request.ImportReviews;
+import ankiconnect.advanced.request.RawCardPatch;
+import ankiconnect.advanced.request.ReviewImport;
+import ankiconnect.advanced.request.UpdateCardScheduling;
 import ankiconnect.access.response.Permission;
 import ankiconnect.access.response.PermissionStatus;
 import ankiconnect.api.request.Command;
@@ -128,6 +132,7 @@ import ankiconnect.shared.IntervalUnit;
 import ankiconnect.shared.ItemResult;
 import ankiconnect.shared.Items;
 import ankiconnect.shared.Kind;
+import ankiconnect.shared.MemoryState;
 import ankiconnect.shared.Operation;
 import ankiconnect.shared.OperationHandle;
 import ankiconnect.shared.OperationState;
@@ -1394,5 +1399,67 @@ class DtoSerializationTest {
         assertThat(inactive.side()).isEqualTo(ReviewerSide.NONE);
         assertThat(inactive.stateToken()).isNull();
         assertThat(inactive.answers()).isEmpty();
+    }
+
+    @Test
+    void rawCardPatchRequiresAtLeastOneProperty() throws Exception {
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> new RawCardPatch(null, null, null, null, null, null, null));
+        assertThat(mapper.writeValueAsString(new RawCardPatch(5, null, null, null, null, null, null)))
+                .isEqualTo("{\"intervalDays\":5}");
+        assertThat(mapper.writeValueAsString(new RawCardPatch(null, null, null, null, null,
+                new MemoryState(5.0, 10.0), null)))
+                .isEqualTo("{\"fsrsMemory\":{\"difficulty\":5.0,\"stabilityDays\":10.0}}");
+        assertThat(mapper.writeValueAsString(new RawCardPatch(null, null, null, null, null, null,
+                "{\"x\":1}")))
+                .isEqualTo("{\"customData\":\"{\\\"x\\\":1}\"}");
+    }
+
+    @Test
+    void updateCardSchedulingValidatesAndSerializes() throws Exception {
+        assertThatExceptionOfType(NullPointerException.class).isThrownBy(
+                () -> UpdateCardScheduling.of(null, new RawCardPatch(1, null, null, null, null, null, null)));
+        assertThatExceptionOfType(NullPointerException.class).isThrownBy(
+                () -> UpdateCardScheduling.of(new EntityId("1"), null));
+        var request = UpdateCardScheduling.of(new EntityId("1"),
+                new RawCardPatch(5, null, null, null, null, null, null));
+        assertThat(mapper.writeValueAsString(request))
+                .isEqualTo("{\"cardId\":\"1\",\"patch\":{\"intervalDays\":5}}");
+    }
+
+    @Test
+    void reviewImportValidatesAndSerializes() throws Exception {
+        assertThatExceptionOfType(NullPointerException.class).isThrownBy(
+                () -> new ReviewImport(null, new EntityId("2"), null,
+                        new Interval(4, IntervalUnit.DAYS), new Interval(1, IntervalUnit.DAYS),
+                        new ReviewFactor(ReviewFactorEncoding.LEGACY_SM2_EASE_PERMILLE, 2500),
+                        5000, ReviewKind.REVIEW));
+        assertThatExceptionOfType(NullPointerException.class).isThrownBy(
+                () -> new ReviewImport(new EntityId("1"), null, null,
+                        new Interval(4, IntervalUnit.DAYS), new Interval(1, IntervalUnit.DAYS),
+                        new ReviewFactor(ReviewFactorEncoding.LEGACY_SM2_EASE_PERMILLE, 2500),
+                        5000, ReviewKind.REVIEW));
+        var review = new ReviewImport(new EntityId("1"), new EntityId("2"), null,
+                new Interval(4, IntervalUnit.DAYS), new Interval(1, IntervalUnit.DAYS),
+                new ReviewFactor(ReviewFactorEncoding.LEGACY_SM2_EASE_PERMILLE, 2500),
+                5000, ReviewKind.REVIEW);
+        assertThat(mapper.writeValueAsString(review))
+                .isEqualTo("{\"id\":\"1\",\"cardId\":\"2\",\"rating\":null,"
+                        + "\"interval\":{\"value\":4,\"unit\":\"days\"},"
+                        + "\"previousInterval\":{\"value\":1,\"unit\":\"days\"},"
+                        + "\"factor\":{\"encoding\":\"legacySm2EasePermille\",\"value\":2500},"
+                        + "\"elapsedMs\":5000,\"kind\":\"review\"}");
+    }
+
+    @Test
+    void importReviewsValidatesAndSerializes() throws Exception {
+        assertThatExceptionOfType(NullPointerException.class).isThrownBy(
+                () -> ImportReviews.of(null));
+        var review = new ReviewImport(new EntityId("1"), new EntityId("2"), Rating.GOOD,
+                new Interval(4, IntervalUnit.DAYS), new Interval(1, IntervalUnit.DAYS),
+                new ReviewFactor(ReviewFactorEncoding.FSRS_NORMALIZED_DIFFICULTY, 5),
+                5000, ReviewKind.REVIEW);
+        assertThat(mapper.writeValueAsString(ImportReviews.of(List.of(review))))
+                .startsWith("{\"reviews\":[{\"id\":\"1\",\"cardId\":\"2\",\"rating\":\"good\"");
     }
 }

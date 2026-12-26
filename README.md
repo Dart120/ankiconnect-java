@@ -37,8 +37,8 @@ Every public method on the endpoint group classes — obtained via `AnkiConnect`
 (`anki.notes()`, `anki.decks()`, ...) — maps to one AnkiConnect v1 endpoint. Currently the
 `notes.*`, `cards.*`, `noteTypes.*`, `collection.*`, `decks.*`, `tags.*`, `deckPresets.*`,
 `scheduling.*`, `reviews.*`, `media.*`, `packages.*`, `statistics.*`, `application.*`,
-`browser.*`, `editors.*`, and `reviewer.*` groups plus discovery, access, profiles, and
-operation tracking are implemented:
+`browser.*`, `editors.*`, `reviewer.*`, and `advanced.*` groups plus discovery, access, profiles,
+and operation tracking are implemented:
 
 | Method              | Endpoint                   |
 |---------------------|----------------------------|
@@ -114,6 +114,8 @@ operation tracking are implemented:
 | `playAudio`         | `reviewer.playAudio`     |
 | `startTimer`        | `reviewer.startTimer`    |
 | `answerInReviewer`  | `reviewer.answer`        |
+| `updateCardScheduling` | `advanced.cards.update` |
+| `importReviews`     | `advanced.reviews.import` |
 | `getCollection`     | `collection.get`           |
 | `syncCollection`    | `collection.sync`          |
 | `refreshCollection` | `collection.refresh`       |
@@ -137,7 +139,9 @@ operation tracking are implemented:
 | `convertNotes`      | `notes.convert`            |
 | `findEmptyNotes`    | `notes.findEmpty`          |
 
-The `advanced.*` group is not covered yet.
+Integration tests cover the backend endpoint groups. The GUI-dependent groups (`application`,
+`browser`, `editors`, `reviewer`) are unit-tested only: they mutate shared window state, complete
+on Qt's event loop, and only behave predictably while a GUI session is active.
 
 `api.execute` and `profiles.switch` run as operations: they return an `OperationHandle` whose
 final result is read with `getOperation` or `waitForOperation`:
