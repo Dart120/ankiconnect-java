@@ -29,6 +29,16 @@ import ankiconnect.decks.request.GetCounts;
 import ankiconnect.decks.request.Update;
 import ankiconnect.decks.response.DeckCounts;
 import ankiconnect.decks.response.DeckDeleteItem;
+import ankiconnect.media.request.Collision;
+import ankiconnect.media.request.HashAlgorithm;
+import ankiconnect.media.request.ListMedia;
+import ankiconnect.media.request.MediaSource;
+import ankiconnect.media.request.SkipIfHash;
+import ankiconnect.media.request.Store;
+import ankiconnect.media.response.MediaContent;
+import ankiconnect.media.response.MediaDirectory;
+import ankiconnect.media.response.MediaStoreStatus;
+import ankiconnect.media.response.MediaStored;
 import ankiconnect.notes.request.Create;
 import ankiconnect.notes.request.Get;
 import ankiconnect.notes.request.NoteInput;
@@ -49,6 +59,9 @@ import ankiconnect.noteTypes.response.NoteTypeKind;
 import ankiconnect.noteTypes.response.NoteTypeTemplate;
 import ankiconnect.noteTypes.response.TemplateUsage;
 import ankiconnect.operations.response.CancelResult;
+import ankiconnect.packages.request.Export;
+import ankiconnect.packages.request.Import;
+import ankiconnect.packages.response.ExportResult;
 import ankiconnect.profiles.request.Switch;
 import ankiconnect.profiles.response.Profile;
 import ankiconnect.reviews.request.GetLatestId;
@@ -1039,5 +1052,96 @@ class DtoSerializationTest {
         assertThat(json).isEqualTo("{\"deck\":{\"name\":\"Default\"},\"limit\":500}");
         var membership = mapper.writeValueAsString(Membership.HOME);
         assertThat(membership).isEqualTo("\"home\"");
+    }
+
+    @Test
+    void mediaSourceRequiresExactlyOneSource() throws Exception {
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> new MediaSource("data", "path", null));
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> new MediaSource(null, null, null));
+        assertThat(mapper.writeValueAsString(MediaSource.fromBase64("aGk=")))
+                .isEqualTo("{\"data\":\"aGk=\"}");
+        assertThat(mapper.writeValueAsString(MediaSource.fromPath("/tmp/f.png")))
+                .isEqualTo("{\"path\":\"/tmp/f.png\"}");
+        assertThat(mapper.writeValueAsString(MediaSource.fromUrl("https://example.com/f.png")))
+                .isEqualTo("{\"url\":\"https://example.com/f.png\"}");
+    }
+
+    @Test
+    void mediaStoreSerializesAndValidatesFilename() throws Exception {
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> Store.of("../evil.png", MediaSource.fromBase64("aGk=")));
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> Store.of("sub/dir.png", MediaSource.fromBase64("aGk=")));
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> Store.of(".", MediaSource.fromBase64("aGk=")));
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> Store.of("..", MediaSource.fromBase64("aGk=")));
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> Store.of("back\\slash.png", MediaSource.fromBase64("aGk=")));
+
+        var store = Store.of("card.png", MediaSource.fromBase64("aGk="))
+                .withCollision(Collision.REPLACE)
+                .withSkipIfHash(new SkipIfHash(HashAlgorithm.SHA256, "abc123"));
+        var json = mapper.writeValueAsString(store);
+        assertThat(json).isEqualTo("{\"filename\":\"card.png\",\"source\":{\"data\":\"aGk=\"},"
+                + "\"collision\":\"replace\",\"skipIfHash\":{\"algorithm\":\"sha256\",\"digest\":\"abc123\"}}");
+    }
+
+    @Test
+    void mediaFilenameRequestsValidateNames() throws Exception {
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> ankiconnect.media.request.Get.of(""));
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> ankiconnect.media.request.Delete.of("a/b"));
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> ListMedia.of("bad\\pattern"));
+        assertThat(mapper.writeValueAsString(ListMedia.of("card*")))
+                .isEqualTo("{\"pattern\":\"card*\"}");
+        assertThat(mapper.writeValueAsString(ListMedia.of())).isEqualTo("{}");
+    }
+
+    @Test
+    void mediaStoredDeserializesVariants() throws Exception {
+        var stored = mapper.readValue("""
+                {"filename":"card.png","status":"stored","sha256":"d28d2954ff97ac68052c4beff8c84ad0"}""",
+                MediaStored.class);
+        assertThat(stored.filename()).isEqualTo("card.png");
+        assertThat(stored.status()).isEqualTo(MediaStoreStatus.STORED);
+
+        var skipped = mapper.readValue("""
+                {"filename":null,"status":"skipped","sha256":"d28d2954ff97ac68052c4beff8c84ad0"}""",
+                MediaStored.class);
+        assertThat(skipped.filename()).isNull();
+        assertThat(skipped.status()).isEqualTo(MediaStoreStatus.SKIPPED);
+    }
+
+    @Test
+    void mediaContentAndDirectoryDeserialize() throws Exception {
+        var content = mapper.readValue("{\"filename\":\"card.png\",\"data\":\"aGk=\"}", MediaContent.class);
+        assertThat(content.data()).isEqualTo("aGk=");
+        var directory = mapper.readValue("{\"path\":\"/data/collection.media\"}", MediaDirectory.class);
+        assertThat(directory.path()).isEqualTo("/data/collection.media");
+    }
+
+    @Test
+    void packageRequestsSerializeAndValidate() throws Exception {
+        assertThatExceptionOfType(NullPointerException.class).isThrownBy(
+                () -> Export.of(null, "/tmp/f.apkg"));
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> Import.of(""));
+        var export = mapper.writeValueAsString(
+                Export.of(new Reference(null, "Default"), "/tmp/f.apkg").withIncludeScheduling(true));
+        assertThat(export).isEqualTo("{\"deck\":{\"name\":\"Default\"},\"path\":\"/tmp/f.apkg\","
+                + "\"includeScheduling\":true}");
+        assertThat(mapper.writeValueAsString(Import.of("/tmp/f.apkg")))
+                .isEqualTo("{\"path\":\"/tmp/f.apkg\"}");
+    }
+
+    @Test
+    void exportResultDeserializes() throws Exception {
+        var result = mapper.readValue("{\"path\":\"/tmp/f.apkg\"}", ExportResult.class);
+        assertThat(result.path()).isEqualTo("/tmp/f.apkg");
     }
 }
