@@ -35,8 +35,9 @@ Then depend on it:
 
 Every public method on the endpoint group classes — obtained via `AnkiConnect`'s accessors
 (`anki.notes()`, `anki.decks()`, ...) — maps to one AnkiConnect v1 endpoint. Currently the
-`notes.*`, `cards.*`, `noteTypes.*`, `collection.*`, `decks.*`, `tags.*`, and `deckPresets.*`
-groups plus discovery, access, profiles, and operation tracking are implemented:
+`notes.*`, `cards.*`, `noteTypes.*`, `collection.*`, `decks.*`, `tags.*`, `deckPresets.*`,
+`scheduling.*`, and `reviews.*` groups plus discovery, access, profiles, and operation tracking
+are implemented:
 
 | Method              | Endpoint                   |
 |---------------------|----------------------------|
@@ -75,6 +76,17 @@ groups plus discovery, access, profiles, and operation tracking are implemented:
 | `updateDeckPreset`  | `deckPresets.update`       |
 | `assignDeckPreset`  | `deckPresets.assign`       |
 | `deleteDeckPreset`  | `deckPresets.delete`       |
+| `answerCard`        | `scheduling.answer`        |
+| `answerCardsMany`   | `scheduling.answerMany`    |
+| `getScheduling`     | `scheduling.get`           |
+| `getDueInfo`        | `scheduling.getDue`        |
+| `getQueue`          | `scheduling.getQueue`      |
+| `predictAnswers`    | `scheduling.predict`       |
+| `repositionNewCards`| `scheduling.repositionNewCards` |
+| `resetCards`        | `scheduling.reset`         |
+| `setDueDates`       | `scheduling.setDueDate`    |
+| `listReviews`       | `reviews.list`             |
+| `getLatestReviewId` | `reviews.getLatestId`      |
 | `getCollection`     | `collection.get`           |
 | `syncCollection`    | `collection.sync`          |
 | `refreshCollection` | `collection.refresh`       |
@@ -98,7 +110,8 @@ groups plus discovery, access, profiles, and operation tracking are implemented:
 | `convertNotes`      | `notes.convert`            |
 | `findEmptyNotes`    | `notes.findEmpty`          |
 
-The other endpoint groups (scheduling, media, ...) are not covered yet.
+The other endpoint groups (media, packages, statistics, application, browser, editors, reviewer,
+advanced) are not covered yet.
 
 `api.execute` and `profiles.switch` run as operations: they return an `OperationHandle` whose
 final result is read with `getOperation` or `waitForOperation`:

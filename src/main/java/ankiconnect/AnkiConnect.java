@@ -10,6 +10,8 @@ import ankiconnect.notes.Notes;
 import ankiconnect.noteTypes.NoteTypes;
 import ankiconnect.operations.Operations;
 import ankiconnect.profiles.Profiles;
+import ankiconnect.reviews.Reviews;
+import ankiconnect.scheduling.Scheduling;
 import ankiconnect.shared.ApiError;
 import ankiconnect.tags.Tags;
 
@@ -18,7 +20,8 @@ import ankiconnect.tags.Tags;
  *
  * <p>The endpoint groups are exposed as record components: {@link #api()}, {@link #access()},
  * {@link #profiles()}, {@link #operations()}, {@link #notes()}, {@link #decks()},
- * {@link #cards()}, {@link #collection()}, {@link #tags()}, and {@link #noteTypes()}. For example
+ * {@link #cards()}, {@link #collection()}, {@link #tags()}, {@link #noteTypes()},
+ * {@link #deckPresets()}, {@link #scheduling()}, and {@link #reviews()}. For example
  * {@code client.notes().createCard(...)} calls {@code notes.create}. Requests are sent as
  * JSON-RPC 2.0 envelopes over HTTP to {@code /api/v1} on the AnkiConnect host.</p>
  *
@@ -31,12 +34,12 @@ import ankiconnect.tags.Tags;
  * </ul>
  *
  * <p>Currently implemented: the {@code notes.*}, {@code cards.*}, {@code collection.*},
- * {@code decks.*}, {@code tags.*}, {@code noteTypes.*}, and {@code deckPresets.*} endpoint
- * groups, plus
+ * {@code decks.*}, {@code tags.*}, {@code noteTypes.*}, {@code deckPresets.*},
+ * {@code scheduling.*}, and {@code reviews.*} endpoint groups, plus
  * {@code api.describe},
  * {@code api.execute}, {@code access.requestPermission}, the {@code profiles.*} endpoints, and
  * {@code operations.get} / {@code operations.cancel} for tracking operation-based methods. Other
- * endpoint groups (scheduling, media, ...) are not yet covered.</p>
+ * endpoint groups (media, ...) are not yet covered.</p>
  *
  * @param api the {@code api.*} endpoints (describe, execute)
  * @param access the {@code access.*} endpoints (requestPermission)
@@ -48,6 +51,12 @@ import ankiconnect.tags.Tags;
  *              setSuspended)
  * @param collection the {@code collection.*} endpoints (get, sync, refresh, checkIntegrity, undo)
  * @param tags the {@code tags.*} endpoints
+ * @param noteTypes the {@code noteTypes.*} endpoints
+ * @param deckPresets the {@code deckPresets.*} endpoints (list, get, create, update, assign,
+ *              delete)
+ * @param scheduling the {@code scheduling.*} endpoints (answer, answerMany, get, getDue,
+ *              getQueue, predict, repositionNewCards, reset, setDueDate)
+ * @param reviews the {@code reviews.*} endpoints (list, getLatestId)
  */
 public record AnkiConnect(Api api,
                           Access access,
@@ -59,7 +68,9 @@ public record AnkiConnect(Api api,
                           Collection collection,
                           Tags tags,
                           NoteTypes noteTypes,
-                          DeckPresets deckPresets) {
+                          DeckPresets deckPresets,
+                          Scheduling scheduling,
+                          Reviews reviews) {
 
     /**
      * Creates a client for AnkiConnect running on {@code localhost:8765} (the plugin's default).
@@ -95,6 +106,7 @@ public record AnkiConnect(Api api,
     AnkiConnect(AnkiConnectHttpClient client) {
         this(new Api(client), new Access(client), new Profiles(client), new Operations(client),
                 new Notes(client), new Decks(client), new Cards(client), new Collection(client),
-                new Tags(client), new NoteTypes(client), new DeckPresets(client));
+                new Tags(client), new NoteTypes(client), new DeckPresets(client),
+                new Scheduling(client), new Reviews(client));
     }
 }

@@ -51,6 +51,28 @@ import ankiconnect.noteTypes.response.TemplateUsage;
 import ankiconnect.operations.response.CancelResult;
 import ankiconnect.profiles.request.Switch;
 import ankiconnect.profiles.response.Profile;
+import ankiconnect.reviews.request.GetLatestId;
+import ankiconnect.reviews.request.ListReviews;
+import ankiconnect.reviews.request.Membership;
+import ankiconnect.reviews.response.LatestReviewId;
+import ankiconnect.reviews.response.Review;
+import ankiconnect.reviews.response.ReviewFactor;
+import ankiconnect.reviews.response.ReviewFactorEncoding;
+import ankiconnect.reviews.response.ReviewKind;
+import ankiconnect.scheduling.request.Answer;
+import ankiconnect.scheduling.request.AnswerMany;
+import ankiconnect.scheduling.request.GetDue;
+import ankiconnect.scheduling.request.GetQueue;
+import ankiconnect.scheduling.request.Predict;
+import ankiconnect.scheduling.request.RepositionNewCards;
+import ankiconnect.scheduling.request.Reset;
+import ankiconnect.scheduling.request.SetDueDates;
+import ankiconnect.scheduling.response.AnswerResult;
+import ankiconnect.scheduling.response.DueInfo;
+import ankiconnect.scheduling.response.Prediction;
+import ankiconnect.scheduling.response.Predictions;
+import ankiconnect.scheduling.response.QueuedCard;
+import ankiconnect.scheduling.response.SchedulingQueue;
 import ankiconnect.shared.Ack;
 import ankiconnect.shared.BatchItem;
 import ankiconnect.shared.CardQueue;
@@ -59,15 +81,21 @@ import ankiconnect.shared.Due;
 import ankiconnect.shared.DueKind;
 import ankiconnect.shared.EntityId;
 import ankiconnect.shared.EntitySummary;
+import ankiconnect.shared.ImportResult;
+import ankiconnect.shared.Interval;
+import ankiconnect.shared.IntervalUnit;
 import ankiconnect.shared.ItemResult;
 import ankiconnect.shared.Items;
 import ankiconnect.shared.Kind;
 import ankiconnect.shared.Operation;
 import ankiconnect.shared.OperationHandle;
 import ankiconnect.shared.OperationState;
+import ankiconnect.shared.Page;
+import ankiconnect.shared.Rating;
 import ankiconnect.shared.Reference;
 import ankiconnect.shared.Scope;
 import ankiconnect.shared.Scheduler;
+import ankiconnect.shared.SchedulingState;
 import ankiconnect.shared.SchedulingType;
 import ankiconnect.shared.SessionId;
 import ankiconnect.tags.request.Add;
@@ -859,5 +887,157 @@ class DtoSerializationTest {
     void presetEnumsSerializeLowercase() throws Exception {
         assertThat(mapper.writeValueAsString(ReviewOrder.DAY_THEN_DECK)).isEqualTo("\"dayThenDeck\"");
         assertThat(mapper.readValue("\"tagOnly\"", LeechAction.class)).isEqualTo(LeechAction.TAG_ONLY);
+    }
+
+    @Test
+    void ratingAndIntervalSerialize() throws Exception {
+        assertThat(mapper.writeValueAsString(Rating.HARD)).isEqualTo("\"hard\"");
+        assertThat(mapper.readValue("\"easy\"", Rating.class)).isEqualTo(Rating.EASY);
+        var interval = mapper.writeValueAsString(new Interval(7, IntervalUnit.DAYS));
+        assertThat(interval).isEqualTo("{\"value\":7,\"unit\":\"days\"}");
+        assertThat(mapper.readValue(interval, Interval.class))
+                .isEqualTo(new Interval(7, IntervalUnit.DAYS));
+    }
+
+    @Test
+    void importResultDeserializes() throws Exception {
+        assertThat(mapper.readValue("{\"completed\":true}", ImportResult.class).completed()).isTrue();
+        assertThat(mapper.readValue("{\"completed\":false}", ImportResult.class).completed()).isFalse();
+    }
+
+    @Test
+    void answerSerializesWithoutNulls() throws Exception {
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> new Answer(new EntityId("1"), Rating.GOOD, "", null, null));
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> Answer.of(new EntityId("1"), Rating.GOOD, "token").withElapsedMs(-1));
+        var json = mapper.writeValueAsString(Answer.of(new EntityId("1"), Rating.GOOD, "token"));
+        assertThat(json).isEqualTo("{\"cardId\":\"1\",\"rating\":\"good\",\"stateToken\":\"token\"}");
+        var many = mapper.writeValueAsString(AnswerMany.of(List.of(Answer.of(new EntityId("1"), Rating.GOOD, "t"))));
+        assertThat(many).startsWith("{\"answers\":[");
+    }
+
+    @Test
+    void answerResultDeserializesVariants() throws Exception {
+        var withReview = mapper.readValue("""
+                {"cardId":"5","reviewId":"9",
+                 "scheduling":{"type":"review","queue":"review","due":{"kind":"day","day":3},
+                  "intervalDays":10,"remainingSteps":0,"repetitions":2,"lapses":0,
+                  "sm2EasePermille":2500}}""", AnswerResult.class);
+        assertThat(withReview.cardId()).isEqualTo(new EntityId("5"));
+        assertThat(withReview.reviewId()).isEqualTo(new EntityId("9"));
+        assertThat(withReview.scheduling().type()).isEqualTo(SchedulingType.REVIEW);
+        assertThat(withReview.scheduling().intervalDays()).isEqualTo(10);
+
+        var withoutReview = mapper.readValue("""
+                {"cardId":"5","reviewId":null,
+                 "scheduling":{"type":"new","queue":"new","due":{"kind":"position","position":0},
+                  "intervalDays":0,"remainingSteps":0,"repetitions":0,"lapses":0,
+                  "sm2EasePermille":0}}""", AnswerResult.class);
+        assertThat(withoutReview.reviewId()).isNull();
+    }
+
+    @Test
+    void dueInfoDeserializes() throws Exception {
+        var info = mapper.readValue("""
+                {"cardId":"5","dueNow":true,"available":true,"learnAhead":false}""", DueInfo.class);
+        assertThat(info.cardId()).isEqualTo(new EntityId("5"));
+        assertThat(info.dueNow()).isTrue();
+        assertThat(info.learnAhead()).isFalse();
+    }
+
+    @Test
+    void schedulingQueueDeserializes() throws Exception {
+        var queue = mapper.readValue("""
+                {"cards":[{"cardId":"5","queue":"new"},{"cardId":"6","queue":"review"}],
+                 "newCount":1,"learningCount":0,"reviewCount":1}""", SchedulingQueue.class);
+        assertThat(queue.cards()).hasSize(2);
+        assertThat(queue.cards().get(0).queue()).isEqualTo(CardQueue.NEW);
+        assertThat(queue.cards().get(1)).isEqualTo(new QueuedCard(new EntityId("6"), CardQueue.REVIEW));
+        assertThat(queue.newCount()).isEqualTo(1);
+        assertThat(queue.reviewCount()).isEqualTo(1);
+    }
+
+    @Test
+    void predictionsDeserializes() throws Exception {
+        var predictions = mapper.readValue("""
+                {"cardId":"5","source":"scheduler","stateToken":"tok",
+                 "answers":[{"rating":"again","label":"Again","interval":null},
+                  {"rating":"good","label":"Good","interval":{"value":1,"unit":"days"}}]}""",
+                Predictions.class);
+        assertThat(predictions.source()).isEqualTo("scheduler");
+        assertThat(predictions.stateToken()).isEqualTo("tok");
+        assertThat(predictions.answers()).hasSize(2);
+        assertThat(predictions.answers().get(0).interval()).isNull();
+        assertThat(predictions.answers().get(1).interval()).isEqualTo(new Interval(1, IntervalUnit.DAYS));
+        assertThat(predictions.answers().get(0).rating()).isEqualTo(Rating.AGAIN);
+    }
+
+    @Test
+    void schedulingRequestValidations() throws Exception {
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> GetQueue.of(0));
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> RepositionNewCards.of(List.of(), 0));
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> Reset.of(List.of()));
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> SetDueDates.of(List.of(new EntityId("1")), ""));
+        var json = mapper.writeValueAsString(GetQueue.of(50));
+        assertThat(json).isEqualTo("{\"fetchLimit\":50}");
+        var reposition = mapper.writeValueAsString(RepositionNewCards.of(List.of(new EntityId("1")), 0));
+        assertThat(reposition).isEqualTo("{\"cardIds\":[\"1\"],\"startingFrom\":0}");
+    }
+
+    @Test
+    void reviewDeserializes() throws Exception {
+        var review = mapper.readValue("""
+                {"id":"7","cardId":"5","answeredAt":"2026-01-02T03:04:05.000Z","rating":"good",
+                 "interval":{"value":10,"unit":"days"},"previousInterval":{"value":1,"unit":"days"},
+                 "factor":{"encoding":"legacySm2EasePermille","value":2500},
+                 "elapsedMs":5200,"kind":"review","syncSequence":42}""", Review.class);
+        assertThat(review.id()).isEqualTo(new EntityId("7"));
+        assertThat(review.answeredAt()).isEqualTo(java.time.Instant.parse("2026-01-02T03:04:05Z"));
+        assertThat(review.rating()).isEqualTo(Rating.GOOD);
+        assertThat(review.interval()).isEqualTo(new Interval(10, IntervalUnit.DAYS));
+        assertThat(review.factor()).isEqualTo(
+                new ReviewFactor(ReviewFactorEncoding.LEGACY_SM2_EASE_PERMILLE, 2500));
+        assertThat(review.kind()).isEqualTo(ReviewKind.REVIEW);
+        assertThat(review.syncSequence()).isEqualTo(42);
+    }
+
+    @Test
+    void reviewPageDeserializesVariants() throws Exception {
+        var page = mapper.readValue("""
+                {"items":[{"id":"7","cardId":"5","answeredAt":"2026-01-02T03:04:05.000Z","rating":null,
+                 "interval":{"value":0,"unit":"seconds"},"previousInterval":{"value":0,"unit":"seconds"},
+                 "factor":{"encoding":"unknown","value":0},"elapsedMs":0,"kind":"learning","syncSequence":-1}],
+                 "nextCursor":null}""", new TypeReference<Page<Review>>() { });
+        assertThat(page.items()).hasSize(1);
+        assertThat(page.items().get(0).rating()).isNull();
+        assertThat(page.items().get(0).kind()).isEqualTo(ReviewKind.LEARNING);
+        assertThat(page.items().get(0).syncSequence()).isEqualTo(-1);
+        assertThat(page.nextCursor()).isNull();
+    }
+
+    @Test
+    void latestReviewIdDeserializes() throws Exception {
+        assertThat(mapper.readValue("{\"id\":\"7\"}", LatestReviewId.class).id())
+                .isEqualTo(new EntityId("7"));
+        assertThat(mapper.readValue("{\"id\":null}", LatestReviewId.class).id()).isNull();
+    }
+
+    @Test
+    void reviewRequestSelectorValidation() throws Exception {
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> new ListReviews(List.of(new EntityId("1")), new Reference(null, "Default"),
+                        null, null, null, null, null, null, null));
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> new GetLatestId(List.of(new EntityId("1")), new Reference(null, "Default"),
+                        null, null));
+        var json = mapper.writeValueAsString(ListReviews.ofDeck(new Reference(null, "Default")).withLimit(500));
+        assertThat(json).isEqualTo("{\"deck\":{\"name\":\"Default\"},\"limit\":500}");
+        var membership = mapper.writeValueAsString(Membership.HOME);
+        assertThat(membership).isEqualTo("\"home\"");
     }
 }
