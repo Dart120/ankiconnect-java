@@ -1,6 +1,6 @@
 package ankiconnect;
 
-import ankiconnect.dto.shared.ApiError;
+import ankiconnect.shared.ApiError;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JsonDeserializer;
@@ -18,8 +18,8 @@ import java.io.IOException;
  * @param result the successful result, or {@code null} on error
  * @param error the structured API error, or {@code null} on success
  */
-record AnkiConnectResponse<T>(String jsonrpc, int id, T result,
-                               @JsonDeserialize(using = AnkiConnectResponse.ErrorDeserializer.class) ApiError error) {
+public record AnkiConnectResponse<T>(String jsonrpc, int id, T result,
+                                     @JsonDeserialize(using = AnkiConnectResponse.ErrorDeserializer.class) ApiError error) {
 
     /** Sentinel code for plain-string errors, which carry no structured code. */
     static final int UNKNOWN_ERROR_CODE = -1;

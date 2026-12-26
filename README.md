@@ -33,25 +33,67 @@ Then depend on it:
 
 ## Coverage
 
-Every public method on `AnkiConnect` maps to one AnkiConnect v1 endpoint. Currently the `notes.*`
-group is implemented:
+Every public method on the endpoint group classes — obtained via `AnkiConnect`'s accessors
+(`anki.notes()`, `anki.decks()`, ...) — maps to one AnkiConnect v1 endpoint. Currently the
+`notes.*`, `cards.*`, `collection.*`, `decks.*`, and `tags.*` groups plus discovery, access,
+profiles, and operation tracking are implemented:
 
-| Method             | Endpoint               |
-|--------------------|------------------------|
-| `createCard`       | `notes.create`         |
-| `getNote`          | `notes.get`            |
-| `getNotesMany`     | `notes.getMany`        |
-| `searchNotes`      | `notes.search`         |
-| `validateNote`     | `notes.validate`       |
-| `validateNotesMany`| `notes.validateMany`   |
-| `createNotesMany`  | `notes.createMany`     |
-| `updateNote`       | `notes.update`         |
-| `deleteNotes`      | `notes.delete`         |
-| `planConversion`   | `notes.planConversion` |
-| `convertNotes`     | `notes.convert`        |
-| `findEmptyNotes`   | `notes.findEmpty`      |
+| Method              | Endpoint                   |
+|---------------------|----------------------------|
+| `describe`          | `api.describe`             |
+| `execute`           | `api.execute`              |
+| `requestPermission` | `access.requestPermission` |
+| `listProfiles`      | `profiles.list`            |
+| `getActiveProfile`  | `profiles.getActive`       |
+| `switchProfile`     | `profiles.switch`          |
+| `getOperation`      | `operations.get`           |
+| `cancelOperation`   | `operations.cancel`        |
+| `createDeck`        | `decks.create`             |
+| `deleteDecks`       | `decks.delete`             |
+| `getDeck`           | `decks.get`                |
+| `getDeckCounts`     | `decks.getCounts`          |
+| `listDecks`         | `decks.list`               |
+| `updateDeck`        | `decks.update`             |
+| `getCard`           | `cards.get`                |
+| `getCardsMany`      | `cards.getMany`            |
+| `moveCards`         | `cards.move`               |
+| `renderCard`        | `cards.render`             |
+| `searchCards`       | `cards.search`             |
+| `setCardFlags`      | `cards.setFlags`           |
+| `setCardsSuspended` | `cards.setSuspended`       |
+| `getCollection`     | `collection.get`           |
+| `syncCollection`    | `collection.sync`          |
+| `refreshCollection` | `collection.refresh`       |
+| `checkIntegrity`    | `collection.checkIntegrity`|
+| `undoCollection`    | `collection.undo`          |
+| `listTags`          | `tags.list`                |
+| `addTags`           | `tags.add`                 |
+| `removeTags`        | `tags.remove`              |
+| `replaceTags`       | `tags.replace`             |
+| `deleteUnusedTags`  | `tags.deleteUnused`        |
+| `createCard`        | `notes.create`             |
+| `getNote`           | `notes.get`                |
+| `getNotesMany`      | `notes.getMany`            |
+| `searchNotes`       | `notes.search`             |
+| `validateNote`      | `notes.validate`           |
+| `validateNotesMany` | `notes.validateMany`       |
+| `createNotesMany`   | `notes.createMany`         |
+| `updateNote`        | `notes.update`             |
+| `deleteNotes`       | `notes.delete`             |
+| `planConversion`    | `notes.planConversion`     |
+| `convertNotes`      | `notes.convert`            |
+| `findEmptyNotes`    | `notes.findEmpty`          |
 
-The other endpoint groups (decks, cards, models, ...) are not covered yet.
+The other endpoint groups (models, scheduling, ...) are not covered yet.
+
+`api.execute` and `profiles.switch` run as operations: they return an `OperationHandle` whose
+final result is read with `getOperation` or `waitForOperation`:
+
+```java
+var handle = anki.api().execute(List.of(Command.of("decks.list")));
+var operation = anki.operations().waitForOperation(handle, Duration.ofMinutes(2));
+var items = operation.result().get("items"); // BatchResult, as JSON
+```
 
 ## Usage
 
@@ -68,12 +110,16 @@ AnkiConnect anki = new AnkiConnect("localhost", 8765);
 AnkiConnect anki = new AnkiConnect("localhost", 8765, "my-api-key");
 ```
 
+The endpoint groups are exposed as accessors: `anki.api()`, `anki.access()`, `anki.profiles()`,
+`anki.operations()`, `anki.notes()`, `anki.decks()`, `anki.cards()`, `anki.collection()`, and
+`anki.tags()`.
+
 ### Creating a Note
 
 A note is described by a note type and a deck — referenced by id or by name — plus field values:
 
 ```java
-NoteCreated created = anki.createCard(Create.defaultCreate(
+NoteCreated created = anki.notes().createCard(Create.defaultCreate(
         new Reference(null, "Basic"),
         new Reference(null, "Default"),
         Map.of("Front", "Bonjour", "Back", "Hello")));
@@ -87,25 +133,25 @@ The query syntax matches the Anki browser; see the
 [Anki searching documentation](https://docs.ankiweb.net/searching.html). Results are paginated:
 
 ```java
-IdPage page = anki.searchNotes("deck:Default");
+IdPage page = anki.notes().searchNotes("deck:Default");
 List<EntityId> ids = page.ids();
 
 // Fetch the next page, if there is one
 if (page.nextCursor() != null) {
-    IdPage next = anki.searchNotes(new Search("deck:Default", 100, page.nextCursor(), null, null));
+    IdPage next = anki.notes().searchNotes(new Search("deck:Default", 100, page.nextCursor(), null, null));
 }
 ```
 
 ### Getting, Updating, and Deleting Notes
 
 ```java
-Note note = anki.getNote(new EntityId("1730000000000"));
+Note note = anki.notes().getNote(new EntityId("1730000000000"));
 
-anki.updateNote(Update.of(
+anki.notes().updateNote(Update.of(
         new EntityId("1730000000000"),
         NotePatch.ofTags(List.of("leech", "french"))));
 
-anki.deleteNotes(List.of(new EntityId("1730000000000")));
+anki.notes().deleteNotes(List.of(new EntityId("1730000000000")));
 ```
 
 ### Batch Operations
@@ -114,7 +160,7 @@ Batch endpoints return one result item per input element. Elements that failed c
 error instead of throwing:
 
 ```java
-List<NoteGetItem> items = anki.getNotesMany(List.of(id1, id2, id3));
+List<NoteGetItem> items = anki.notes().getNotesMany(List.of(id1, id2, id3));
 for (NoteGetItem item : items) {
     if (item.isError()) {
         System.err.println("note at index " + item.index() + " failed: " + item.error().message());
@@ -136,7 +182,7 @@ Errors work on two levels:
 
 ```java
 try {
-    anki.getNote(EntityId.from("123"));
+    anki.notes().getNote(EntityId.from("123"));
 } catch (AnkiConnectException e) {
     ApiError apiError = e.apiError();
     if (apiError != null) {

@@ -1,6 +1,6 @@
 package ankiconnect;
 
-import ankiconnect.dto.shared.ApiError;
+import ankiconnect.shared.ApiError;
 
 /**
  * Thrown when a call to the AnkiConnect API fails.
@@ -16,19 +16,10 @@ import ankiconnect.dto.shared.ApiError;
 public class AnkiConnectException extends RuntimeException {
 
     private final ApiError apiError;
-
-    /**
-     * @param message the error detail
-     */
     public AnkiConnectException(String message) {
         super(message);
         this.apiError = null;
     }
-
-    /**
-     * @param message the error detail
-     * @param cause the underlying failure
-     */
     public AnkiConnectException(String message, Throwable cause) {
         super(message, cause);
         this.apiError = null;

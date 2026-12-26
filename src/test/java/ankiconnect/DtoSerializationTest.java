@@ -1,23 +1,57 @@
 package ankiconnect;
 
-import ankiconnect.dto.notes.request.Create;
-import ankiconnect.dto.notes.request.Get;
-import ankiconnect.dto.notes.request.NoteInput;
-import ankiconnect.dto.notes.request.Search;
-import ankiconnect.dto.notes.response.Note;
-import ankiconnect.dto.notes.response.NoteGetItem;
-import ankiconnect.dto.shared.EntityId;
-import ankiconnect.dto.shared.Items;
-import ankiconnect.dto.shared.Reference;
-import ankiconnect.dto.shared.SessionId;
+import ankiconnect.access.response.Permission;
+import ankiconnect.access.response.PermissionStatus;
+import ankiconnect.api.request.Command;
+import ankiconnect.api.request.Execute;
+import ankiconnect.api.response.Description;
+import ankiconnect.collection.request.Refresh;
+import ankiconnect.collection.request.RefreshTarget;
+import ankiconnect.collection.request.Sync;
+import ankiconnect.collection.response.IntegrityResult;
+import ankiconnect.collection.response.SyncResult;
+import ankiconnect.collection.response.UndoResult;
+import ankiconnect.decks.request.Delete;
+import ankiconnect.decks.request.GetCounts;
+import ankiconnect.decks.request.Update;
+import ankiconnect.decks.response.DeckCounts;
+import ankiconnect.decks.response.DeckDeleteItem;
+import ankiconnect.notes.request.Create;
+import ankiconnect.notes.request.Get;
+import ankiconnect.notes.request.NoteInput;
+import ankiconnect.notes.request.Search;
+import ankiconnect.notes.response.Note;
+import ankiconnect.notes.response.NoteGetItem;
+import ankiconnect.operations.response.CancelResult;
+import ankiconnect.profiles.request.Switch;
+import ankiconnect.profiles.response.Profile;
+import ankiconnect.shared.BatchItem;
+import ankiconnect.shared.Collection;
+import ankiconnect.shared.EntityId;
+import ankiconnect.shared.Items;
+import ankiconnect.shared.Kind;
+import ankiconnect.shared.Operation;
+import ankiconnect.shared.OperationHandle;
+import ankiconnect.shared.OperationState;
+import ankiconnect.shared.Reference;
+import ankiconnect.shared.Scope;
+import ankiconnect.shared.Scheduler;
+import ankiconnect.shared.SessionId;
+import ankiconnect.shared.Sort;
+import ankiconnect.tags.request.Add;
+import ankiconnect.tags.request.Remove;
+import ankiconnect.tags.request.Replace;
+import ankiconnect.tags.response.TagAddItem;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 class DtoSerializationTest {
 
@@ -130,5 +164,310 @@ class DtoSerializationTest {
         assertThat(response.error()).isNotNull();
         assertThat(response.error().message()).isEqualTo("legacy failure");
         assertThat(response.error().code()).isEqualTo(AnkiConnectResponse.UNKNOWN_ERROR_CODE);
+    }
+
+    @Test
+    void kindAndScopeSerializeToLowercaseWireValues() throws Exception {
+        assertThat(mapper.writeValueAsString(Kind.FILTERED)).isEqualTo("\"filtered\"");
+        assertThat(mapper.writeValueAsString(Scope.COLLECTIONS)).isEqualTo("\"collection\"");
+        assertThat(mapper.readValue("\"normal\"", Kind.class)).isEqualTo(Kind.NORMAL);
+        assertThat(mapper.readValue("\"deck\"", Scope.class)).isEqualTo(Scope.DECK);
+    }
+
+    @Test
+    void executeSerializesCommandsWithAndWithoutParams() throws Exception {
+        var json = mapper.writeValueAsString(new Execute(List.of(
+                Command.of("decks.list"),
+                Command.of("notes.get", Map.of("id", "1")))));
+        assertThat(json).isEqualTo(
+                "{\"commands\":[{\"method\":\"decks.list\"},{\"method\":\"notes.get\",\"params\":{\"id\":\"1\"}}]}");
+    }
+
+    @Test
+    void executeRejectsMoreThanMaxCommands() {
+        var commands = new ArrayList<Command>();
+        for (int i = 0; i <= Execute.MAX_COMMANDS; i++) {
+            commands.add(Command.of("decks.list"));
+        }
+        assertThatExceptionOfType(IllegalStateException.class)
+                .isThrownBy(() -> new Execute(commands));
+    }
+
+    @Test
+    void operationHandleDeserializes() throws Exception {
+        var json = """
+                {"operationId":"op-1","method":"api.execute","session":"s"}""";
+        var handle = mapper.readValue(json, OperationHandle.class);
+        assertThat(handle.operationId()).isEqualTo("op-1");
+        assertThat(handle.method()).isEqualTo("api.execute");
+        assertThat(handle.session()).isEqualTo(new SessionId("s"));
+    }
+
+    @Test
+    void operationDeserializesSucceededVariant() throws Exception {
+        var json = """
+                {"operationId":"op-1","method":"api.execute","session":"s",
+                 "createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:01.000Z",
+                 "cancellable":false,"progress":null,
+                 "state":"succeeded","result":{"items":[{"index":0,"method":"decks.list","result":[]}]}}""";
+        var operation = mapper.readValue(json, Operation.class);
+        assertThat(operation.isTerminal()).isTrue();
+        assertThat(operation.isSucceeded()).isTrue();
+        assertThat(operation.state()).isEqualTo(OperationState.SUCCEEDED);
+        assertThat(operation.error()).isNull();
+        assertThat(operation.result().get("items").get(0).get("method").asText()).isEqualTo("decks.list");
+    }
+
+    @Test
+    void operationDeserializesPendingVariant() throws Exception {
+        var json = """
+                {"operationId":"op-1","method":"profiles.switch","session":null,
+                 "createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z",
+                 "cancellable":true,"progress":{"completed":0,"total":1,"message":"switching"},
+                 "state":"running"}""";
+        var operation = mapper.readValue(json, Operation.class);
+        assertThat(operation.isTerminal()).isFalse();
+        assertThat(operation.isSucceeded()).isFalse();
+        assertThat(operation.session()).isNull();
+        assertThat(operation.result()).isNull();
+        assertThat(operation.error()).isNull();
+        assertThat(operation.progress()).isNotNull().satisfies(p -> {
+            assertThat(p.completed()).isZero();
+            assertThat(p.total()).isEqualTo(1);
+            assertThat(p.message()).isEqualTo("switching");
+        });
+    }
+
+    @Test
+    void operationDeserializesFailedVariant() throws Exception {
+        var json = """
+                {"operationId":"op-1","method":"profiles.switch","session":null,
+                 "createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z",
+                 "cancellable":false,"progress":null,
+                 "state":"failed","error":{"code":1001,"message":"Profile not found.","data":{"type":"notFound"}}}""";
+        var operation = mapper.readValue(json, Operation.class);
+        assertThat(operation.isTerminal()).isTrue();
+        assertThat(operation.isSucceeded()).isFalse();
+        assertThat(operation.result()).isNull();
+        assertThat(operation.error()).isNotNull().satisfies(e -> {
+            assertThat(e.code()).isEqualTo(1001);
+            assertThat(e.data()).containsEntry("type", "notFound");
+        });
+    }
+
+    @Test
+    void batchItemsDeserializeResultAndErrorVariants() throws Exception {
+        var json = """
+                {"items":[
+                  {"index":0,"method":"decks.list","result":[{"id":"1","name":"Default","kind":"normal","presetId":"1"}]},
+                  {"index":1,"method":"notes.get","error":{"code":1001,"message":"Note not found.","data":{"type":"notFound"}}}
+                ]}""";
+        var result = mapper.readValue(json, new TypeReference<Items<BatchItem>>() { });
+        assertThat(result.items()).hasSize(2);
+        assertThat(result.items().get(0).isError()).isFalse();
+        assertThat(result.items().get(0).index()).isZero();
+        assertThat(result.items().get(0).result().isArray()).isTrue();
+        assertThat(result.items().get(1).isError()).isTrue();
+        assertThat(result.items().get(1).index()).isEqualTo(1);
+        assertThat(result.items().get(1).error()).isNotNull().satisfies(e -> {
+            assertThat(e.code()).isEqualTo(1001);
+        });
+    }
+
+    @Test
+    void permissionDeserializesGrantedStatus() throws Exception {
+        var json = """
+                {"permission":"granted","requireApiKey":true}""";
+        var permission = mapper.readValue(json, Permission.class);
+        assertThat(permission.permission()).isEqualTo(PermissionStatus.GRANTED);
+        assertThat(permission.requireApiKey()).isTrue();
+        assertThat(mapper.writeValueAsString(PermissionStatus.DENIED)).isEqualTo("\"denied\"");
+    }
+
+    @Test
+    void profileDeserializesName() throws Exception {
+        var profile = mapper.readValue("""
+                {"name":"User 1"}""", Profile.class);
+        assertThat(profile.name()).isEqualTo("User 1");
+    }
+
+    @Test
+    void switchSerializesName() throws Exception {
+        var json = mapper.writeValueAsString(new Switch("User 1"));
+        assertThat(json).isEqualTo("{\"name\":\"User 1\"}");
+    }
+
+    @Test
+    void descriptionDeserializesMethodsAndLimits() throws Exception {
+        var json = """
+                {"apiMajor":1,"ankiVersion":"26.05","schema":{"openapi":"3.1.0"},
+                 "methods":[{"name":"notes.get","available":true,"reason":null},
+                            {"name":"media.store","available":false,"reason":"unsupported"}],
+                 "limits":{"maxRequestBytes":16777216,"maxBatchItems":100,"maxPageSize":1000,
+                           "operationRetentionSeconds":3600,"maxActiveOperations":100,
+                           "maxRetainedOperations":1000,"maxMediaBytes":67108864}}""";
+        var description = mapper.readValue(json, Description.class);
+        assertThat(description.apiMajor()).isEqualTo(1);
+        assertThat(description.ankiVersion()).isEqualTo("26.05");
+        assertThat(description.schema().get("openapi").asText()).isEqualTo("3.1.0");
+        assertThat(description.methods()).hasSize(2);
+        assertThat(description.methods().get(0).available()).isTrue();
+        assertThat(description.methods().get(0).reason()).isNull();
+        assertThat(description.methods().get(1).available()).isFalse();
+        assertThat(description.methods().get(1).reason()).isEqualTo("unsupported");
+        assertThat(description.limits()).isNotNull().satisfies(l -> {
+            assertThat(l.maxPageSize()).isEqualTo(1000);
+            assertThat(l.maxMediaBytes()).isEqualTo(67108864);
+        });
+    }
+
+    @Test
+    void collectionDeserializesFsrsScheduler() throws Exception {
+        var json = """
+                {"profile":"User 1","session":"s","scheduler":"fsrs"}""";
+        var collection = mapper.readValue(json, Collection.class);
+        assertThat(collection.profile()).isEqualTo("User 1");
+        assertThat(collection.session()).isEqualTo(new SessionId("s"));
+        assertThat(collection.scheduler()).isEqualTo(Scheduler.FSRS);
+        assertThat(mapper.writeValueAsString(Scheduler.SM2)).isEqualTo("\"sm2\"");
+    }
+
+    @Test
+    void collectionRequestsOmitUnsetOptional() throws Exception {
+        assertThat(mapper.writeValueAsString(new Sync(null, null))).isEqualTo("{}");
+        assertThat(mapper.writeValueAsString(new Sync(true, new SessionId("s"))))
+                .isEqualTo("{\"includeMedia\":true,\"session\":\"s\"}");
+        assertThat(mapper.writeValueAsString(new Refresh(null, null))).isEqualTo("{}");
+        assertThat(mapper.writeValueAsString(new Refresh(RefreshTarget.WINDOWS, null)))
+                .isEqualTo("{\"target\":\"windows\"}");
+        assertThat(mapper.writeValueAsString(RefreshTarget.CACHES_AND_WINDOWS))
+                .isEqualTo("\"cachesAndWindows\"");
+    }
+
+    @Test
+    void syncResultDeserializes() throws Exception {
+        var result = mapper.readValue("""
+                {"collectionComplete":true,"mediaComplete":false}""", SyncResult.class);
+        assertThat(result.collectionComplete()).isTrue();
+        assertThat(result.mediaComplete()).isFalse();
+    }
+
+    @Test
+    void integrityResultDeserializes() throws Exception {
+        var result = mapper.readValue("""
+                {"problems":["problem one"],"repaired":true}""", IntegrityResult.class);
+        assertThat(result.problems()).containsExactly("problem one");
+        assertThat(result.repaired()).isTrue();
+    }
+
+    @Test
+    void undoResultDeserializes() throws Exception {
+        var result = mapper.readValue("""
+                {"label":"Add","changed":true}""", UndoResult.class);
+        assertThat(result.label()).isEqualTo("Add");
+        assertThat(result.changed()).isTrue();
+    }
+
+    @Test
+    void tagRequestsSerializeSelectors() throws Exception {
+        var noteId = new EntityId("1");
+        assertThat(mapper.writeValueAsString(Add.of(List.of(noteId), List.of("x"))))
+                .isEqualTo("{\"noteIds\":[\"1\"],\"tags\":[\"x\"]}");
+        assertThat(mapper.writeValueAsString(Remove.of(List.of(noteId), List.of("x"))))
+                .isEqualTo("{\"noteIds\":[\"1\"],\"tags\":[\"x\"]}");
+        assertThat(mapper.writeValueAsString(Replace.of("a", "b", List.of(noteId))))
+                .isEqualTo("{\"from\":\"a\",\"to\":\"b\",\"noteIds\":[\"1\"]}");
+        assertThat(mapper.writeValueAsString(Replace.allNotes("a", "b")))
+                .isEqualTo("{\"from\":\"a\",\"to\":\"b\",\"allNotes\":true}");
+    }
+
+    @Test
+    void replaceRejectsMissingOrAmbiguousSelector() {
+        assertThatExceptionOfType(IllegalStateException.class)
+                .isThrownBy(() -> new Replace("a", "b", null, null, null));
+        assertThatExceptionOfType(IllegalStateException.class)
+                .isThrownBy(() -> new Replace("a", "b", List.of(new EntityId("1")), true, null));
+        assertThatExceptionOfType(IllegalStateException.class)
+                .isThrownBy(() -> new Replace("a", "b", null, false, null));
+    }
+
+    @Test
+    void tagItemsDeserializeResultAndErrorVariants() throws Exception {
+        var json = """
+                {"items":[
+                  {"index":0,"result":{"changed":true}},
+                  {"index":1,"error":{"code":1001,"message":"Note not found.","data":{"type":"notFound"}}}
+                ]}""";
+        var items = mapper.readValue(json, new TypeReference<Items<TagAddItem>>() { });
+        assertThat(items.items()).hasSize(2);
+        assertThat(items.items().get(0).isError()).isFalse();
+        assertThat(items.items().get(0).result().changed()).isTrue();
+        assertThat(items.items().get(1).isError()).isTrue();
+        assertThat(items.items().get(1).error()).isNotNull().satisfies(e -> {
+            assertThat(e.code()).isEqualTo(1001);
+        });
+    }
+
+    @Test
+    void deckRequestsSerialize() throws Exception {
+        var deck = new Reference(null, "My Deck");
+        assertThat(mapper.writeValueAsString(ankiconnect.decks.request.Create.of("My Deck")))
+                .isEqualTo("{\"name\":\"My Deck\"}");
+        assertThat(mapper.writeValueAsString(new ankiconnect.decks.request.Create("My Deck", new SessionId("s"))))
+                .isEqualTo("{\"name\":\"My Deck\",\"session\":\"s\"}");
+        assertThat(mapper.writeValueAsString(Delete.of(List.of(deck))))
+                .isEqualTo("{\"decks\":[{\"name\":\"My Deck\"}],\"deleteCards\":true}");
+        assertThat(mapper.writeValueAsString(ankiconnect.decks.request.Get.of(deck)))
+                .isEqualTo("{\"deck\":{\"name\":\"My Deck\"}}");
+        assertThat(mapper.writeValueAsString(GetCounts.of(deck)))
+                .isEqualTo("{\"deck\":{\"name\":\"My Deck\"}}");
+        assertThat(mapper.writeValueAsString(new GetCounts(deck, false, null)))
+                .isEqualTo("{\"deck\":{\"name\":\"My Deck\"},\"includeChildren\":false}");
+        assertThat(mapper.writeValueAsString(Update.of(deck, "New")))
+                .isEqualTo("{\"deck\":{\"name\":\"My Deck\"},\"name\":\"New\"}");
+    }
+
+    @Test
+    void deckRequestsRejectInvalidInput() {
+        assertThatExceptionOfType(IllegalStateException.class)
+                .isThrownBy(() -> ankiconnect.decks.request.Create.of(""));
+        assertThatExceptionOfType(IllegalStateException.class)
+                .isThrownBy(() -> new Delete(List.of(new Reference(null, "x")), false, null));
+        assertThatExceptionOfType(IllegalStateException.class)
+                .isThrownBy(() -> Update.of(new Reference(null, "x"), ""));
+    }
+
+    @Test
+    void deckCountsDeserializesNewKeyword() throws Exception {
+        var counts = mapper.readValue("""
+                {"deckId":"42","new":2,"learning":3,"review":4,"total":9}""", DeckCounts.class);
+        assertThat(counts.deckId()).isEqualTo(new EntityId("42"));
+        assertThat(counts.newCount()).isEqualTo(2);
+        assertThat(counts.learning()).isEqualTo(3);
+        assertThat(counts.review()).isEqualTo(4);
+        assertThat(counts.total()).isEqualTo(9);
+    }
+
+    @Test
+    void deckDeleteItemsDeserializeResultAndErrorVariants() throws Exception {
+        var json = """
+                {"items":[
+                  {"index":0,"result":{"changed":true}},
+                  {"index":1,"error":{"code":1001,"message":"Deck not found.","data":{"type":"notFound"}}}
+                ]}""";
+        var items = mapper.readValue(json, new TypeReference<Items<DeckDeleteItem>>() { });
+        assertThat(items.items()).hasSize(2);
+        assertThat(items.items().get(0).isError()).isFalse();
+        assertThat(items.items().get(0).result().changed()).isTrue();
+        assertThat(items.items().get(1).isError()).isTrue();
+        assertThat(items.items().get(1).error()).isNotNull().satisfies(e -> {
+            assertThat(e.code()).isEqualTo(1001);
+        });
+    }
+
+    @Test
+    void cancelResultDeserializes() throws Exception {
+        assertThat(mapper.readValue("{\"requested\":true}", CancelResult.class).requested()).isTrue();
+        assertThat(mapper.readValue("{\"requested\":false}", CancelResult.class).requested()).isFalse();
     }
 }

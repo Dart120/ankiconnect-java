@@ -24,7 +24,7 @@ import java.util.Map;
  * {@link HttpClient}, and deserializes responses with Jackson. The API key, when provided, is
  * sent as a {@code Bearer} token.</p>
  */
-class AnkiConnectHttpClient {
+public class AnkiConnectHttpClient {
 
     private static final Logger log = LoggerFactory.getLogger(AnkiConnectHttpClient.class);
 

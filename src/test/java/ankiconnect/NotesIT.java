@@ -1,16 +1,16 @@
 package ankiconnect;
 
-import ankiconnect.dto.notes.request.Create;
-import ankiconnect.dto.notes.request.CreateMany;
-import ankiconnect.dto.notes.request.FindEmpty;
-import ankiconnect.dto.notes.request.NoteInput;
-import ankiconnect.dto.notes.request.NotePatch;
-import ankiconnect.dto.notes.request.Update;
-import ankiconnect.dto.notes.request.Validate;
-import ankiconnect.dto.notes.request.ValidateMany;
-import ankiconnect.dto.shared.EntityId;
-import ankiconnect.dto.shared.IdPage;
-import ankiconnect.dto.shared.Reference;
+import ankiconnect.notes.request.Create;
+import ankiconnect.notes.request.CreateMany;
+import ankiconnect.notes.request.FindEmpty;
+import ankiconnect.notes.request.NoteInput;
+import ankiconnect.notes.request.NotePatch;
+import ankiconnect.notes.request.Update;
+import ankiconnect.notes.request.Validate;
+import ankiconnect.notes.request.ValidateMany;
+import ankiconnect.shared.EntityId;
+import ankiconnect.shared.IdPage;
+import ankiconnect.shared.Reference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -79,6 +79,7 @@ class NotesIT {
     @BeforeAll
     static void setUp() {
         ankiClient = new AnkiConnect(anki.getHost(),anki.getMappedPort(8765));
+        TestSupport.awaitCollectionReady(ankiClient);
     }
 
     @BeforeEach
@@ -92,7 +93,7 @@ class NotesIT {
     void createsCard() throws InterruptedException, IOException {
         var params = Create.defaultCreate(new Reference(null, TEST_NOTE_TYPE),
                 new Reference(null, TEST_DECK_NAME), Map.of(TEST_FIELD_1_NAME, TEST_FIELD_1_VALUE, TEST_FIELD_2_NAME, TEST_FIELD_2_VALUE));
-        var note = ankiClient.createCard(params);
+        var note = ankiClient.notes().createCard(params);
         assertThat(note).isNotNull().satisfies(n -> {
             assertThat(n.noteId()).isNotNull();
             assertThat(n.cardIds()).isNotEmpty();
@@ -103,9 +104,9 @@ class NotesIT {
     void getsCreatedNote() throws InterruptedException, IOException {
         var params = Create.defaultCreate(new Reference(null, TEST_NOTE_TYPE),
                 new Reference(null, TEST_DECK_NAME), Map.of(TEST_FIELD_1_NAME, TEST_FIELD_1_VALUE, TEST_FIELD_2_NAME, TEST_FIELD_2_VALUE));
-        var created = ankiClient.createCard(params);
+        var created = ankiClient.notes().createCard(params);
 
-        var note = ankiClient.getNote(created.noteId());
+        var note = ankiClient.notes().getNote(created.noteId());
         assertThat(note).isNotNull().satisfies(n -> {
             assertThat(n.id()).isEqualTo(created.noteId());
             assertThat(n.noteType().name()).isEqualTo(TEST_NOTE_TYPE);
@@ -120,7 +121,7 @@ class NotesIT {
     @Test
     void getUnknownNoteThrows() {
         assertThatExceptionOfType(AnkiConnectException.class)
-                .isThrownBy(() -> ankiClient.getNote(new EntityId("999999999")))
+                .isThrownBy(() -> ankiClient.notes().getNote(new EntityId("999999999")))
                 .satisfies(e -> {
                     assertThat(e.apiError()).isNotNull();
                     assertThat(e.apiError().message()).isNotBlank();
@@ -129,10 +130,10 @@ class NotesIT {
 
     @Test
     void getsManyCreatedNotes() throws InterruptedException, IOException {
-        var id1 = ankiClient.createCard(defaultParams("Front1")).noteId();
-        var id2 = ankiClient.createCard(defaultParams("Front2")).noteId();
+        var id1 = ankiClient.notes().createCard(defaultParams("Front1")).noteId();
+        var id2 = ankiClient.notes().createCard(defaultParams("Front2")).noteId();
 
-        var items = ankiClient.getNotesMany(List.of(id1, id2));
+        var items = ankiClient.notes().getNotesMany(List.of(id1, id2));
         assertThat(items).hasSize(2).allSatisfy(item -> {
             assertThat(item.isError()).isFalse();
             assertThat(item.result().id()).isIn(id1, id2);
@@ -141,8 +142,8 @@ class NotesIT {
 
     @Test
     void searchesNotes() throws InterruptedException, IOException {
-        var created = ankiClient.createCard(defaultParams(TEST_FIELD_1_VALUE));
-        var page = ankiClient.searchNotes("deck:" + TEST_DECK_NAME);
+        var created = ankiClient.notes().createCard(defaultParams(TEST_FIELD_1_VALUE));
+        var page = ankiClient.notes().searchNotes("deck:" + TEST_DECK_NAME);
         assertThat(page.ids()).contains(created.noteId());
     }
 
@@ -151,7 +152,7 @@ class NotesIT {
         var input = NoteInput.of(new Reference(null, TEST_NOTE_TYPE),
                 new Reference(null, TEST_DECK_NAME),
                 Map.of(TEST_FIELD_1_NAME, "cat", TEST_FIELD_2_NAME, "dog"));
-        var validation = ankiClient.validateNote(Validate.of(input));
+        var validation = ankiClient.notes().validateNote(Validate.of(input));
         assertThat(validation.valid()).isTrue();
         assertThat(validation.issues()).isEmpty();
     }
@@ -161,7 +162,7 @@ class NotesIT {
         var notes = List.of(
                 NoteInput.of(new Reference(null, TEST_NOTE_TYPE), new Reference(null, TEST_DECK_NAME), Map.of("Front", "a", "Back", "b")),
                 NoteInput.of(new Reference(null, TEST_NOTE_TYPE), new Reference(null, TEST_DECK_NAME), Map.of("Front", "c", "Back", "d")));
-        var items = ankiClient.validateNotesMany(ValidateMany.of(notes));
+        var items = ankiClient.notes().validateNotesMany(ValidateMany.of(notes));
         assertThat(items).hasSize(2).allSatisfy(item -> {
             assertThat(item.isError()).isFalse();
             assertThat(item.result().valid()).isTrue();
@@ -173,7 +174,7 @@ class NotesIT {
         var notes = List.of(
                 NoteInput.of(new Reference(null, TEST_NOTE_TYPE), new Reference(null, TEST_DECK_NAME), Map.of("Front", "a1", "Back", "b")),
                 NoteInput.of(new Reference(null, TEST_NOTE_TYPE), new Reference(null, TEST_DECK_NAME), Map.of("Front", "a2", "Back", "b")));
-        var items = ankiClient.createNotesMany(CreateMany.of(notes));
+        var items = ankiClient.notes().createNotesMany(CreateMany.of(notes));
         assertThat(items).hasSize(2).allSatisfy(item -> {
             assertThat(item.isError()).isFalse();
             assertThat(item.result().noteId()).isNotNull();
@@ -183,25 +184,25 @@ class NotesIT {
 
     @Test
     void updatesNote() throws InterruptedException, IOException {
-        var created = ankiClient.createCard(defaultParams(TEST_FIELD_1_VALUE));
-        var updated = ankiClient.updateNote(Update.of(created.noteId(), NotePatch.ofFields(Map.of(TEST_FIELD_2_NAME, "updated"))));
+        var created = ankiClient.notes().createCard(defaultParams(TEST_FIELD_1_VALUE));
+        var updated = ankiClient.notes().updateNote(Update.of(created.noteId(), NotePatch.ofFields(Map.of(TEST_FIELD_2_NAME, "updated"))));
         assertThat(updated.fields()).containsEntry(TEST_FIELD_2_NAME, "updated");
     }
 
     @Test
     void deletesNote() throws InterruptedException, IOException {
-        var created = ankiClient.createCard(defaultParams(TEST_FIELD_1_VALUE));
-        var items = ankiClient.deleteNotes(List.of(created.noteId()));
+        var created = ankiClient.notes().createCard(defaultParams(TEST_FIELD_1_VALUE));
+        var items = ankiClient.notes().deleteNotes(List.of(created.noteId()));
         assertThat(items).hasSize(1);
         assertThat(items.get(0).isError()).isFalse();
         assertThat(items.get(0).result().changed()).isTrue();
         assertThatExceptionOfType(AnkiConnectException.class)
-                .isThrownBy(() -> ankiClient.getNote(created.noteId()));
+                .isThrownBy(() -> ankiClient.notes().getNote(created.noteId()));
     }
 
     @Test
     void findsEmptyNotes() {
-        var page = ankiClient.findEmptyNotes(FindEmpty.of("noCards"));
+        var page = ankiClient.notes().findEmptyNotes(FindEmpty.of("noCards"));
         assertThat(page).isNotNull();
         assertThat(page.ids()).isNotNull();
     }
