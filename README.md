@@ -36,8 +36,8 @@ Then depend on it:
 Every public method on the endpoint group classes — obtained via `AnkiConnect`'s accessors
 (`anki.notes()`, `anki.decks()`, ...) — maps to one AnkiConnect v1 endpoint. Currently the
 `notes.*`, `cards.*`, `noteTypes.*`, `collection.*`, `decks.*`, `tags.*`, `deckPresets.*`,
-`scheduling.*`, `reviews.*`, `media.*`, and `packages.*` groups plus discovery, access, profiles,
-and operation tracking are implemented:
+`scheduling.*`, `reviews.*`, `media.*`, `packages.*`, and `statistics.*` groups plus discovery,
+access, profiles, and operation tracking are implemented:
 
 | Method              | Endpoint                   |
 |---------------------|----------------------------|
@@ -94,6 +94,10 @@ and operation tracking are implemented:
 | `deleteMedia`       | `media.delete`             |
 | `exportPackage`     | `packages.export`          |
 | `importPackage`     | `packages.import`          |
+| `getStatisticsHtml` | `statistics.getHtml`       |
+| `getReviewDays`     | `statistics.getReviewDays` |
+| `getStatisticsSummary` | `statistics.getSummary` |
+| `getTodayStatistics` | `statistics.getToday`    |
 | `getCollection`     | `collection.get`           |
 | `syncCollection`    | `collection.sync`          |
 | `refreshCollection` | `collection.refresh`       |
@@ -117,8 +121,8 @@ and operation tracking are implemented:
 | `convertNotes`      | `notes.convert`            |
 | `findEmptyNotes`    | `notes.findEmpty`          |
 
-The other endpoint groups (statistics, application, browser, editors, reviewer, advanced) are not
-covered yet.
+The other endpoint groups (application, browser, editors, reviewer, advanced) are not covered
+yet.
 
 `api.execute` and `profiles.switch` run as operations: they return an `OperationHandle` whose
 final result is read with `getOperation` or `waitForOperation`:

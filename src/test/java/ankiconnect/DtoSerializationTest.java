@@ -86,6 +86,12 @@ import ankiconnect.scheduling.response.Prediction;
 import ankiconnect.scheduling.response.Predictions;
 import ankiconnect.scheduling.response.QueuedCard;
 import ankiconnect.scheduling.response.SchedulingQueue;
+import ankiconnect.statistics.request.GetHtml;
+import ankiconnect.statistics.request.GetSummary;
+import ankiconnect.statistics.response.ReviewCount;
+import ankiconnect.statistics.response.ReviewDay;
+import ankiconnect.statistics.response.StatisticsHtml;
+import ankiconnect.statistics.response.StatisticsSummary;
 import ankiconnect.shared.Ack;
 import ankiconnect.shared.BatchItem;
 import ankiconnect.shared.CardQueue;
@@ -1143,5 +1149,53 @@ class DtoSerializationTest {
     void exportResultDeserializes() throws Exception {
         var result = mapper.readValue("{\"path\":\"/tmp/f.apkg\"}", ExportResult.class);
         assertThat(result.path()).isEqualTo("/tmp/f.apkg");
+    }
+
+    @Test
+    void reviewDayAndSummaryDeserialize() throws Exception {
+        var day = mapper.readValue("{\"day\":\"2026-01-02\",\"count\":7}", ReviewDay.class);
+        assertThat(day.day()).isEqualTo(java.time.LocalDate.of(2026, 1, 2));
+        assertThat(day.count()).isEqualTo(7);
+
+        var summary = mapper.readValue("""
+                {"cardCount":3,"noteCount":2,"reviewCount":10,"reviewTimeMs":54000,
+                 "newCount":1,"learningCount":1,"reviewCardCount":1,"suspendedCount":0}""",
+                StatisticsSummary.class);
+        assertThat(summary.cardCount()).isEqualTo(3);
+        assertThat(summary.reviewTimeMs()).isEqualTo(54000L);
+        assertThat(summary.suspendedCount()).isZero();
+    }
+
+    @Test
+    void reviewCountDeserializes() throws Exception {
+        var withDayNumber = mapper.readValue("""
+                {"count":5,"day":"2026-01-02","dayNumber":19462,"nextDayAt":"2026-01-03T04:00:00.000Z"}""",
+                ReviewCount.class);
+        assertThat(withDayNumber.count()).isEqualTo(5);
+        assertThat(withDayNumber.day()).isEqualTo(java.time.LocalDate.of(2026, 1, 2));
+        assertThat(withDayNumber.dayNumber()).isEqualTo(19462);
+        assertThat(withDayNumber.nextDayAt()).isEqualTo(java.time.Instant.parse("2026-01-03T04:00:00Z"));
+
+        var withoutDayNumber = mapper.readValue("""
+                {"count":0,"day":"2026-01-02","nextDayAt":"2026-01-03T04:00:00.000Z"}""",
+                ReviewCount.class);
+        assertThat(withoutDayNumber.dayNumber()).isNull();
+    }
+
+    @Test
+    void statisticsHtmlDeserializes() throws Exception {
+        var html = mapper.readValue("{\"html\":\"<p>report</p>\",\"format\":\"legacyReport\"}",
+                StatisticsHtml.class);
+        assertThat(html.html()).isEqualTo("<p>report</p>");
+        assertThat(html.format()).isEqualTo("legacyReport");
+    }
+
+    @Test
+    void statisticsRequestsSerialize() throws Exception {
+        assertThat(mapper.writeValueAsString(GetHtml.of())).isEqualTo("{}");
+        assertThat(mapper.writeValueAsString(GetHtml.of(new Reference(null, "Default"))))
+                .isEqualTo("{\"deck\":{\"name\":\"Default\"}}");
+        assertThat(mapper.writeValueAsString(GetSummary.of(new Reference("5", null))))
+                .isEqualTo("{\"deck\":{\"id\":\"5\"}}");
     }
 }
