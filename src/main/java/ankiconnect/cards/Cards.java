@@ -13,12 +13,11 @@ import ankiconnect.cards.request.Search;
 import ankiconnect.cards.request.SetFlags;
 import ankiconnect.cards.request.SetSuspended;
 import ankiconnect.cards.response.Card;
-import ankiconnect.cards.response.CardFlagItem;
 import ankiconnect.cards.response.CardGetItem;
-import ankiconnect.cards.response.CardMoveItem;
-import ankiconnect.cards.response.CardSuspensionItem;
 import ankiconnect.cards.response.RenderedCard;
+import ankiconnect.shared.Ack;
 import ankiconnect.shared.EntityId;
+import ankiconnect.shared.ItemResult;
 import ankiconnect.shared.IdPage;
 import ankiconnect.shared.Items;
 import ankiconnect.shared.Reference;
@@ -92,15 +91,15 @@ public class Cards extends EndpointGroup {
      * Moves cards to another deck ({@code cards.move}).
      *
      * <p>Items correspond to the input ids by index; a move that failed carries an error (see
-     * {@link CardMoveItem#isError()}).</p>
+     * {@link ItemResult#isError()}).</p>
      *
      * @param params the cards to move, the target deck, and an optional session
      * @return one item per input card
      * @throws AnkiConnectException if the API returns a top-level error
      */
-    public List<CardMoveItem> moveCards(Move params) {
+    public List<ItemResult<Ack>> moveCards(Move params) {
         log.info("Moving {} cards", params.ids().size());
-        return request("cards.move", params, new TypeReference<AnkiConnectResponse<Items<CardMoveItem>>>() { }).result().items();
+        return request("cards.move", params, new TypeReference<AnkiConnectResponse<Items<ItemResult<Ack>>>>() { }).result().items();
     }
 
     /**
@@ -110,7 +109,7 @@ public class Cards extends EndpointGroup {
      * @return one item per input card
      * @throws AnkiConnectException if the API returns a top-level error
      */
-    public List<CardMoveItem> moveCards(List<EntityId> ids, Reference deck) {
+    public List<ItemResult<Ack>> moveCards(List<EntityId> ids, Reference deck) {
         return moveCards(Move.of(ids, deck));
     }
 
@@ -166,15 +165,15 @@ public class Cards extends EndpointGroup {
      * Sets the user flag on cards ({@code cards.setFlags}).
      *
      * <p>Items correspond to the input ids by index; a failure carries an error (see
-     * {@link CardFlagItem#isError()}).</p>
+     * {@link ItemResult#isError()}).</p>
      *
      * @param params the cards to flag, the flag (0-7), and an optional session
      * @return one item per input card
      * @throws AnkiConnectException if the API returns a top-level error
      */
-    public List<CardFlagItem> setCardFlags(SetFlags params) {
+    public List<ItemResult<Ack>> setCardFlags(SetFlags params) {
         log.info("Setting flag {} on {} cards", params.flag(), params.ids().size());
-        return request("cards.setFlags", params, new TypeReference<AnkiConnectResponse<Items<CardFlagItem>>>() { }).result().items();
+        return request("cards.setFlags", params, new TypeReference<AnkiConnectResponse<Items<ItemResult<Ack>>>>() { }).result().items();
     }
 
     /**
@@ -184,7 +183,7 @@ public class Cards extends EndpointGroup {
      * @return one item per input card
      * @throws AnkiConnectException if the API returns a top-level error
      */
-    public List<CardFlagItem> setCardFlags(List<EntityId> ids, int flag) {
+    public List<ItemResult<Ack>> setCardFlags(List<EntityId> ids, int flag) {
         return setCardFlags(SetFlags.of(ids, flag));
     }
 
@@ -192,15 +191,15 @@ public class Cards extends EndpointGroup {
      * Suspends or restores cards, idempotently ({@code cards.setSuspended}).
      *
      * <p>Items correspond to the input ids by index; a failure carries an error (see
-     * {@link CardSuspensionItem#isError()}).</p>
+     * {@link ItemResult#isError()}).</p>
      *
      * @param params the cards to suspend or restore, the direction, and an optional session
      * @return one item per input card
      * @throws AnkiConnectException if the API returns a top-level error
      */
-    public List<CardSuspensionItem> setCardsSuspended(SetSuspended params) {
+    public List<ItemResult<Ack>> setCardsSuspended(SetSuspended params) {
         log.info("{} cards", params.suspended() ? "Suspending" : "Restoring");
-        return request("cards.setSuspended", params, new TypeReference<AnkiConnectResponse<Items<CardSuspensionItem>>>() { }).result().items();
+        return request("cards.setSuspended", params, new TypeReference<AnkiConnectResponse<Items<ItemResult<Ack>>>>() { }).result().items();
     }
 
     /**
@@ -211,7 +210,7 @@ public class Cards extends EndpointGroup {
      * @return one item per input card
      * @throws AnkiConnectException if the API returns a top-level error
      */
-    public List<CardSuspensionItem> setCardsSuspended(List<EntityId> ids, boolean suspended) {
+    public List<ItemResult<Ack>> setCardsSuspended(List<EntityId> ids, boolean suspended) {
         return setCardsSuspended(SetSuspended.of(ids, suspended));
     }
 }

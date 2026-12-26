@@ -11,10 +11,7 @@ import ankiconnect.cards.request.Render;
 import ankiconnect.cards.request.SetFlags;
 import ankiconnect.cards.request.SetSuspended;
 import ankiconnect.cards.response.Card;
-import ankiconnect.cards.response.CardFlagItem;
 import ankiconnect.cards.response.CardGetItem;
-import ankiconnect.cards.response.CardMoveItem;
-import ankiconnect.cards.response.CardSuspensionItem;
 import ankiconnect.cards.response.RenderedCard;
 import ankiconnect.collection.request.Refresh;
 import ankiconnect.collection.request.RefreshTarget;
@@ -42,7 +39,6 @@ import ankiconnect.noteTypes.request.ReplaceText;
 import ankiconnect.noteTypes.request.StructureEdit;
 import ankiconnect.noteTypes.request.StructureEditOp;
 import ankiconnect.noteTypes.response.NoteType;
-import ankiconnect.noteTypes.response.NoteTypeCleanupItem;
 import ankiconnect.noteTypes.response.NoteTypeField;
 import ankiconnect.noteTypes.response.NoteTypeKind;
 import ankiconnect.noteTypes.response.NoteTypeTemplate;
@@ -50,6 +46,7 @@ import ankiconnect.noteTypes.response.TemplateUsage;
 import ankiconnect.operations.response.CancelResult;
 import ankiconnect.profiles.request.Switch;
 import ankiconnect.profiles.response.Profile;
+import ankiconnect.shared.Ack;
 import ankiconnect.shared.BatchItem;
 import ankiconnect.shared.CardQueue;
 import ankiconnect.shared.Collection;
@@ -57,6 +54,7 @@ import ankiconnect.shared.Due;
 import ankiconnect.shared.DueKind;
 import ankiconnect.shared.EntityId;
 import ankiconnect.shared.EntitySummary;
+import ankiconnect.shared.ItemResult;
 import ankiconnect.shared.Items;
 import ankiconnect.shared.Kind;
 import ankiconnect.shared.Operation;
@@ -607,14 +605,11 @@ class DtoSerializationTest {
                   {"index":0,"result":{"changed":true}},
                   {"index":1,"error":{"code":1009,"message":"Invalid state.","data":{"type":"invalidState"}}}
                 ]}""";
-        var flagItems = mapper.readValue(ackJson, new TypeReference<Items<CardFlagItem>>() { });
-        assertThat(flagItems.items().get(0).isError()).isFalse();
-        assertThat(flagItems.items().get(0).result().changed()).isTrue();
-        assertThat(flagItems.items().get(1).isError()).isTrue();
-        var moveItems = mapper.readValue(ackJson, new TypeReference<Items<CardMoveItem>>() { });
-        assertThat(moveItems.items().get(1).error().code()).isEqualTo(1009);
-        var suspensionItems = mapper.readValue(ackJson, new TypeReference<Items<CardSuspensionItem>>() { });
-        assertThat(suspensionItems.items().get(1).error().code()).isEqualTo(1009);
+        var ackItems = mapper.readValue(ackJson, new TypeReference<Items<ItemResult<Ack>>>() { });
+        assertThat(ackItems.items().get(0).isError()).isFalse();
+        assertThat(ackItems.items().get(0).result().changed()).isTrue();
+        assertThat(ackItems.items().get(1).isError()).isTrue();
+        assertThat(ackItems.items().get(1).error().code()).isEqualTo(1009);
     }
 
     @Test
@@ -788,13 +783,13 @@ class DtoSerializationTest {
     }
 
     @Test
-    void noteTypeCleanupItemDeserializesVariants() throws Exception {
+    void itemResultDeserializesVariants() throws Exception {
         var json = """
                 {"items":[
                   {"index":0,"result":{"changed":true}},
                   {"index":1,"error":{"code":1001,"message":"notFound"}}
                 ]}""";
-        var items = mapper.readValue(json, new TypeReference<Items<NoteTypeCleanupItem>>() { });
+        var items = mapper.readValue(json, new TypeReference<Items<ItemResult<Ack>>>() { });
         assertThat(items.items()).hasSize(2);
         assertThat(items.items().get(0).isError()).isFalse();
         assertThat(items.items().get(0).result().changed()).isTrue();

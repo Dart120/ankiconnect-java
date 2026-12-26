@@ -12,10 +12,11 @@ import ankiconnect.noteTypes.request.Get;
 import ankiconnect.noteTypes.request.ReplaceText;
 import ankiconnect.noteTypes.request.Update;
 import ankiconnect.noteTypes.response.NoteType;
-import ankiconnect.noteTypes.response.NoteTypeCleanupItem;
 import ankiconnect.noteTypes.response.TemplateUsage;
+import ankiconnect.shared.Ack;
 import ankiconnect.shared.Count;
 import ankiconnect.shared.EntitySummary;
+import ankiconnect.shared.ItemResult;
 import ankiconnect.shared.Items;
 import ankiconnect.shared.Reference;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -131,13 +132,13 @@ public class NoteTypes extends EndpointGroup {
      * ({@code noteTypes.deleteUnused}).
      *
      * <p>Items correspond to the input note types by index; a failure carries an error (see
-     * {@link NoteTypeCleanupItem#isError()}).</p>
+     * {@link ItemResult#isError()}).</p>
      *
      * @return one item per input note type
      * @throws AnkiConnectException if the API returns a top-level error
      */
-    public List<NoteTypeCleanupItem> deleteUnusedNoteTypes(DeleteUnused params) {
+    public List<ItemResult<Ack>> deleteUnusedNoteTypes(DeleteUnused params) {
         log.info("Deleting {} unused note types", params.noteTypes().size());
-        return request("noteTypes.deleteUnused", params, new TypeReference<AnkiConnectResponse<Items<NoteTypeCleanupItem>>>() { }).result().items();
+        return request("noteTypes.deleteUnused", params, new TypeReference<AnkiConnectResponse<Items<ItemResult<Ack>>>>() { }).result().items();
     }
 }
