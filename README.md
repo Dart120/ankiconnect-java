@@ -36,8 +36,9 @@ Then depend on it:
 Every public method on the endpoint group classes — obtained via `AnkiConnect`'s accessors
 (`anki.notes()`, `anki.decks()`, ...) — maps to one AnkiConnect v1 endpoint. Currently the
 `notes.*`, `cards.*`, `noteTypes.*`, `collection.*`, `decks.*`, `tags.*`, `deckPresets.*`,
-`scheduling.*`, `reviews.*`, `media.*`, `packages.*`, and `statistics.*` groups plus discovery,
-access, profiles, and operation tracking are implemented:
+`scheduling.*`, `reviews.*`, `media.*`, `packages.*`, `statistics.*`, `application.*`,
+`browser.*`, `editors.*`, and `reviewer.*` groups plus discovery, access, profiles, and
+operation tracking are implemented:
 
 | Method              | Endpoint                   |
 |---------------------|----------------------------|
@@ -98,6 +99,21 @@ access, profiles, and operation tracking are implemented:
 | `getReviewDays`     | `statistics.getReviewDays` |
 | `getStatisticsSummary` | `statistics.getSummary` |
 | `getTodayStatistics` | `statistics.getToday`    |
+| `exitApplication`   | `application.exit`       |
+| `importFile`        | `application.importFile` |
+| `navigateToView`    | `application.navigate`   |
+| `getBrowserSelection` | `browser.getSelection` |
+| `openBrowser`       | `browser.open`           |
+| `selectInBrowser`   | `browser.select`         |
+| `openAddEditor`     | `editors.openAdd`        |
+| `openNoteEditor`    | `editors.openNote`       |
+| `updateDraft`       | `editors.updateDraft`    |
+| `getReviewerState`  | `reviewer.get`           |
+| `showQuestion`      | `reviewer.showQuestion`  |
+| `showAnswer`        | `reviewer.showAnswer`    |
+| `playAudio`         | `reviewer.playAudio`     |
+| `startTimer`        | `reviewer.startTimer`    |
+| `answerInReviewer`  | `reviewer.answer`        |
 | `getCollection`     | `collection.get`           |
 | `syncCollection`    | `collection.sync`          |
 | `refreshCollection` | `collection.refresh`       |
@@ -121,8 +137,7 @@ access, profiles, and operation tracking are implemented:
 | `convertNotes`      | `notes.convert`            |
 | `findEmptyNotes`    | `notes.findEmpty`          |
 
-The other endpoint groups (application, browser, editors, reviewer, advanced) are not covered
-yet.
+The `advanced.*` group is not covered yet.
 
 `api.execute` and `profiles.switch` run as operations: they return an `OperationHandle` whose
 final result is read with `getOperation` or `waitForOperation`:

@@ -1,5 +1,12 @@
 package ankiconnect;
 
+import ankiconnect.application.request.ApplicationView;
+import ankiconnect.application.request.ImportFile;
+import ankiconnect.application.request.Navigate;
+import ankiconnect.application.response.ExitResult;
+import ankiconnect.browser.request.Open;
+import ankiconnect.browser.request.Select;
+import ankiconnect.browser.response.BrowserState;
 import ankiconnect.access.response.Permission;
 import ankiconnect.access.response.PermissionStatus;
 import ankiconnect.api.request.Command;
@@ -19,6 +26,15 @@ import ankiconnect.collection.request.Sync;
 import ankiconnect.collection.response.IntegrityResult;
 import ankiconnect.collection.response.SyncResult;
 import ankiconnect.collection.response.UndoResult;
+import ankiconnect.editors.request.DraftInput;
+import ankiconnect.editors.request.DraftMode;
+import ankiconnect.editors.request.EditorPatch;
+import ankiconnect.editors.request.OpenAdd;
+import ankiconnect.editors.request.OpenNote;
+import ankiconnect.editors.request.UpdateDraft;
+import ankiconnect.editors.response.EditorKind;
+import ankiconnect.editors.response.EditorState;
+import ankiconnect.editors.response.EditorVariant;
 import ankiconnect.deckPresets.request.Assign;
 import ankiconnect.deckPresets.response.DeckPreset;
 import ankiconnect.deckPresets.response.LeechAction;
@@ -64,6 +80,12 @@ import ankiconnect.packages.request.Import;
 import ankiconnect.packages.response.ExportResult;
 import ankiconnect.profiles.request.Switch;
 import ankiconnect.profiles.response.Profile;
+import ankiconnect.reviewer.request.PlayAudio;
+import ankiconnect.reviewer.request.ShowAnswer;
+import ankiconnect.reviewer.request.ShowQuestion;
+import ankiconnect.reviewer.request.StartTimer;
+import ankiconnect.reviewer.response.ReviewerSide;
+import ankiconnect.reviewer.response.ReviewerState;
 import ankiconnect.reviews.request.GetLatestId;
 import ankiconnect.reviews.request.ListReviews;
 import ankiconnect.reviews.request.Membership;
@@ -113,6 +135,7 @@ import ankiconnect.shared.Page;
 import ankiconnect.shared.Rating;
 import ankiconnect.shared.Reference;
 import ankiconnect.shared.Scope;
+import ankiconnect.shared.Sort;
 import ankiconnect.shared.Scheduler;
 import ankiconnect.shared.SchedulingState;
 import ankiconnect.shared.SchedulingType;
@@ -1197,5 +1220,179 @@ class DtoSerializationTest {
                 .isEqualTo("{\"deck\":{\"name\":\"Default\"}}");
         assertThat(mapper.writeValueAsString(GetSummary.of(new Reference("5", null))))
                 .isEqualTo("{\"deck\":{\"id\":\"5\"}}");
+    }
+
+    @Test
+    void navigateValidatesDeckRequirements() throws Exception {
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> Navigate.deckOverview(null));
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> Navigate.review(null));
+        assertThatExceptionOfType(NullPointerException.class).isThrownBy(
+                () -> new Navigate(null, null, null));
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> new Navigate(ApplicationView.DECK_BROWSER, new Reference(null, "Default"), null));
+
+        assertThat(mapper.writeValueAsString(Navigate.deckBrowser()))
+                .isEqualTo("{\"view\":\"deckBrowser\"}");
+        assertThat(mapper.writeValueAsString(Navigate.deckOverview(new Reference(null, "Default"))))
+                .isEqualTo("{\"view\":\"deckOverview\",\"deck\":{\"name\":\"Default\"}}");
+        assertThat(mapper.writeValueAsString(Navigate.review(new Reference("5", null))))
+                .isEqualTo("{\"view\":\"review\",\"deck\":{\"id\":\"5\"}}");
+    }
+
+    @Test
+    void importFileSerializesPathOrOmitsIt() throws Exception {
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> ImportFile.of(""));
+        assertThat(mapper.writeValueAsString(ImportFile.of("/tmp/f.apkg")))
+                .isEqualTo("{\"path\":\"/tmp/f.apkg\"}");
+        assertThat(mapper.writeValueAsString(ImportFile.interactive())).isEqualTo("{}");
+    }
+
+    @Test
+    void exitResultDeserializes() throws Exception {
+        assertThat(mapper.readValue("{\"accepted\":true}", ExitResult.class).accepted()).isTrue();
+    }
+
+    @Test
+    void browserRequestsValidateAndSerialize() throws Exception {
+        assertThat(mapper.writeValueAsString(Open.of()))
+                .isEqualTo("{}");
+        assertThat(mapper.writeValueAsString(Open.of("deck:Current").withSort(Sort.ascending("noteId"))))
+                .isEqualTo("{\"query\":\"deck:Current\",\"sort\":{\"column\":\"noteId\",\"direction\":\"ascending\"}}");
+        assertThat(mapper.writeValueAsString(Select.cards(List.of(new EntityId("1")))))
+                .isEqualTo("{\"cardIds\":[\"1\"]}");
+        assertThat(mapper.writeValueAsString(Select.notes(List.of(new EntityId("2")))))
+                .isEqualTo("{\"noteIds\":[\"2\"]}");
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(() ->
+                new Select(List.of(new EntityId("1")), List.of(new EntityId("2")), null));
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(() ->
+                new Select(null, null, null));
+    }
+
+    @Test
+    void browserStateDeserializes() throws Exception {
+        var state = mapper.readValue("""
+                {"open":true,"selectedNoteIds":["7"],"selectedCardIds":["8"]}""",
+                BrowserState.class);
+        assertThat(state.open()).isTrue();
+        assertThat(state.selectedNoteIds()).containsExactly(new EntityId("7"));
+        assertThat(state.selectedCardIds()).containsExactly(new EntityId("8"));
+    }
+
+    @Test
+    void draftInputRequiresNoteTypeAndDeck() throws Exception {
+        assertThatExceptionOfType(NullPointerException.class).isThrownBy(
+                () -> DraftInput.of(null, new Reference(null, "Default")));
+        assertThatExceptionOfType(NullPointerException.class).isThrownBy(
+                () -> DraftInput.of(new Reference(null, "Basic"), null));
+        var draft = DraftInput.of(new Reference(null, "Basic"), new Reference(null, "Default"))
+                .withFields(Map.of("Front", "text"))
+                .withTags(List.of("tag1"));
+        assertThat(mapper.writeValueAsString(draft))
+                .isEqualTo("{\"noteType\":{\"name\":\"Basic\"},\"deck\":{\"name\":\"Default\"},"
+                        + "\"fields\":{\"Front\":\"text\"},\"tags\":[\"tag1\"]}");
+    }
+
+    @Test
+    void editorPatchRequiresAtLeastOneProperty() throws Exception {
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> new EditorPatch(null, null, null, null, null));
+        assertThat(mapper.writeValueAsString(EditorPatch.ofDeck(new Reference(null, "Default"))))
+                .isEqualTo("{\"deck\":{\"name\":\"Default\"}}");
+        assertThat(mapper.writeValueAsString(EditorPatch.ofNoteType(new Reference(null, "Basic"))))
+                .isEqualTo("{\"noteType\":{\"name\":\"Basic\"}}");
+        assertThat(mapper.writeValueAsString(EditorPatch.ofFields(Map.of("Front", "f"))))
+                .isEqualTo("{\"fields\":{\"Front\":\"f\"}}");
+        assertThat(mapper.writeValueAsString(EditorPatch.ofTags(List.of("t"))))
+                .isEqualTo("{\"tags\":[\"t\"]}");
+    }
+
+    @Test
+    void updateDraftValidatesAndSerializes() throws Exception {
+        assertThatExceptionOfType(NullPointerException.class).isThrownBy(
+                () -> UpdateDraft.of(null, EditorPatch.ofTags(List.of("t"))));
+        assertThatExceptionOfType(NullPointerException.class).isThrownBy(
+                () -> UpdateDraft.of("ed-1", null));
+        var update = UpdateDraft.of("ed-1", EditorPatch.ofTags(List.of("t"))).withMode(DraftMode.APPEND);
+        assertThat(mapper.writeValueAsString(update))
+                .isEqualTo("{\"editorId\":\"ed-1\",\"patch\":{\"tags\":[\"t\"]},\"mode\":\"append\"}");
+        assertThat(mapper.writeValueAsString(OpenAdd.of())).isEqualTo("{}");
+        assertThat(mapper.writeValueAsString(OpenNote.of(new EntityId("9"))))
+                .isEqualTo("{\"noteId\":\"9\"}");
+    }
+
+    @Test
+    void editorStateDeserializes() throws Exception {
+        var state = mapper.readValue("""
+                {"id":"ed-1","kind":"add","variant":"svelte","noteId":null,
+                 "deck":{"id":"5","name":"Default"},"noteType":{"id":"1","name":"Basic"},
+                 "fields":{"Front":"f"},"tags":["t"],"dirty":false,"session":null}""",
+                EditorState.class);
+        assertThat(state.id()).isEqualTo("ed-1");
+        assertThat(state.kind()).isEqualTo(EditorKind.ADD);
+        assertThat(state.variant()).isEqualTo(EditorVariant.SVELTE);
+        assertThat(state.noteId()).isNull();
+        assertThat(state.deck()).isEqualTo(new EntitySummary(new EntityId("5"), "Default"));
+        assertThat(state.noteType()).isEqualTo(new EntitySummary(new EntityId("1"), "Basic"));
+        assertThat(state.fields()).containsEntry("Front", "f");
+        assertThat(state.dirty()).isFalse();
+        assertThat(state.session()).isNull();
+    }
+
+    @Test
+    void reviewerRequestsValidateStateToken() throws Exception {
+        assertThatExceptionOfType(NullPointerException.class).isThrownBy(
+                () -> ShowQuestion.of(null));
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> ShowQuestion.of(""));
+        assertThatExceptionOfType(NullPointerException.class).isThrownBy(
+                () -> ShowAnswer.of(null));
+        assertThatExceptionOfType(NullPointerException.class).isThrownBy(
+                () -> PlayAudio.of(null));
+        assertThatExceptionOfType(NullPointerException.class).isThrownBy(
+                () -> StartTimer.of(null));
+        assertThatExceptionOfType(NullPointerException.class).isThrownBy(
+                () -> ankiconnect.reviewer.request.Answer.of(null, Rating.GOOD));
+        assertThatExceptionOfType(NullPointerException.class).isThrownBy(
+                () -> ankiconnect.reviewer.request.Answer.of("tok", null));
+        assertThat(mapper.writeValueAsString(ShowQuestion.of("tok")))
+                .isEqualTo("{\"stateToken\":\"tok\"}");
+        assertThat(mapper.writeValueAsString(ankiconnect.reviewer.request.Answer.of("tok", Rating.GOOD)))
+                .isEqualTo("{\"stateToken\":\"tok\",\"rating\":\"good\"}");
+    }
+
+    @Test
+    void reviewerStateDeserializes() throws Exception {
+        var active = mapper.readValue("""
+                {"active":true,
+                 "card":{"id":"1","noteId":"0","deck":{"name":"Default"},"homeDeck":null,
+                   "templateIndex":0,"flags":0,"modifiedAt":"2026-12-26T10:15:30Z",
+                   "scheduling":{"type":"new","queue":"new","due":{"kind":"position","position":1},
+                     "intervalDays":0,"remainingSteps":0,"repetitions":0,"lapses":0,"sm2EasePermille":0}},
+                 "rendered":{"cardId":"1","questionHtml":"<p>Front</p>","answerHtml":"<p>Back</p>","css":"body {}"},
+                 "side":"question","stateToken":"tok",
+                 "answers":[{"rating":"good","label":"4d","interval":{"value":4,"unit":"days"}}],
+                 "source":"reviewer"}""",
+                ReviewerState.class);
+        assertThat(active.active()).isTrue();
+        assertThat(active.card().id()).isEqualTo(new EntityId("1"));
+        assertThat(active.rendered().cardId()).isEqualTo(new EntityId("1"));
+        assertThat(active.side()).isEqualTo(ReviewerSide.QUESTION);
+        assertThat(active.stateToken()).isEqualTo("tok");
+        assertThat(active.answers()).hasSize(1);
+        assertThat(active.answers().get(0).rating()).isEqualTo(Rating.GOOD);
+        assertThat(active.source()).isEqualTo("reviewer");
+
+        var inactive = mapper.readValue("""
+                {"active":false,"card":null,"rendered":null,"side":"none","stateToken":null,
+                 "answers":[],"source":"reviewer"}""",
+                ReviewerState.class);
+        assertThat(inactive.active()).isFalse();
+        assertThat(inactive.card()).isNull();
+        assertThat(inactive.side()).isEqualTo(ReviewerSide.NONE);
+        assertThat(inactive.stateToken()).isNull();
+        assertThat(inactive.answers()).isEmpty();
     }
 }
