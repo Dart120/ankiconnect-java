@@ -33,6 +33,20 @@ import ankiconnect.notes.request.NoteInput;
 import ankiconnect.notes.request.Search;
 import ankiconnect.notes.response.Note;
 import ankiconnect.notes.response.NoteGetItem;
+import ankiconnect.noteTypes.request.DeleteUnused;
+import ankiconnect.noteTypes.request.EditStructure;
+import ankiconnect.noteTypes.request.NoteTypePatch;
+import ankiconnect.noteTypes.request.Patch;
+import ankiconnect.noteTypes.request.ReplaceTarget;
+import ankiconnect.noteTypes.request.ReplaceText;
+import ankiconnect.noteTypes.request.StructureEdit;
+import ankiconnect.noteTypes.request.StructureEditOp;
+import ankiconnect.noteTypes.response.NoteType;
+import ankiconnect.noteTypes.response.NoteTypeCleanupItem;
+import ankiconnect.noteTypes.response.NoteTypeField;
+import ankiconnect.noteTypes.response.NoteTypeKind;
+import ankiconnect.noteTypes.response.NoteTypeTemplate;
+import ankiconnect.noteTypes.response.TemplateUsage;
 import ankiconnect.operations.response.CancelResult;
 import ankiconnect.profiles.request.Switch;
 import ankiconnect.profiles.response.Profile;
@@ -612,5 +626,179 @@ class DtoSerializationTest {
         assertThat(rendered.questionHtml()).isEqualTo("<p>Front</p>");
         assertThat(rendered.answerHtml()).isEqualTo("<p>Back</p>");
         assertThat(rendered.css()).isEqualTo("body {}");
+    }
+
+    @Test
+    void noteTypeCreateSerializesRequiredOnly() throws Exception {
+        var create = ankiconnect.noteTypes.request.Create.of("IT-NoteType",
+                List.of(NoteTypeField.of("Front")),
+                List.of(NoteTypeTemplate.of("Card 1", "{{#Front}}", "{{#Back}}")));
+        var json = mapper.writeValueAsString(create);
+        assertThat(json).isEqualTo("""
+                {"name":"IT-NoteType","fields":[{"name":"Front"}],\
+                "templates":[{"name":"Card 1","questionHtml":"{{#Front}}","answerHtml":"{{#Back}}"}]}""");
+    }
+
+    @Test
+    void noteTypeCreateSerializesKindAndOptionalFields() throws Exception {
+        var create = new ankiconnect.noteTypes.request.Create("IT-Cloze", NoteTypeKind.CLOZE,
+                List.of(NoteTypeField.of("Text")),
+                List.of(NoteTypeTemplate.of("Cloze", "{{type:cloze}}", "{{#Text}}")),
+                "card { border: 1px; }", "Text", null, null, true, null);
+        var json = mapper.writeValueAsString(create);
+        assertThat(json).contains("\"kind\":\"cloze\"", "\"css\":\"card { border: 1px; }\"",
+                "\"sortField\":\"Text\"", "\"latexSvg\":true");
+        assertThat(json).doesNotContain("latexHeader", "latexFooter", "session");
+    }
+
+    @Test
+    void noteTypeDeserializesFullShape() throws Exception {
+        var noteType = mapper.readValue("""
+                {"name":"Basic","kind":"normal",
+                 "fields":[{"name":"Front","fontFamily":"Arial","fontSize":20,"description":"",
+                            "sticky":false,"rtl":false,"plainText":false,"collapsed":false,
+                            "excludeFromSearch":false}],
+                 "templates":[{"name":"Card 1","questionHtml":"<div>{{#Front}}</div>","answerHtml":"<div>{{#Back}}</div>",
+                               "deck":{"name":"Default"},"browserFontFamily":"Arial","browserFontSize":20}],
+                 "css":".card { }","sortField":"Front","latexHeader":"","latexFooter":"","latexSvg":false,
+                 "id":"1","modifiedAt":"2026-01-01T00:00:00.000Z"}""", NoteType.class);
+        assertThat(noteType.name()).isEqualTo("Basic");
+        assertThat(noteType.kind()).isEqualTo(NoteTypeKind.NORMAL);
+        assertThat(noteType.fields()).singleElement().satisfies(f -> {
+            assertThat(f.name()).isEqualTo("Front");
+            assertThat(f.fontSize()).isEqualTo(20);
+        });
+        assertThat(noteType.templates()).singleElement().satisfies(t -> {
+            assertThat(t.name()).isEqualTo("Card 1");
+            assertThat(t.deck().name()).isEqualTo("Default");
+        });
+        assertThat(noteType.id()).isEqualTo(new EntityId("1"));
+        assertThat(noteType.modifiedAt()).isEqualTo(java.time.Instant.parse("2026-01-01T00:00:00Z"));
+    }
+
+    @Test
+    void noteTypeKindSerializesLowercase() throws Exception {
+        assertThat(mapper.writeValueAsString(NoteTypeKind.NORMAL)).isEqualTo("\"normal\"");
+        assertThat(mapper.writeValueAsString(NoteTypeKind.CLOZE)).isEqualTo("\"cloze\"");
+        assertThat(mapper.readValue("\"cloze\"", NoteTypeKind.class)).isEqualTo(NoteTypeKind.CLOZE);
+    }
+
+    @Test
+    void structureEditSerializesOpSpecificPayloads() throws Exception {
+        var addField = mapper.writeValueAsString(
+                StructureEdit.addField(NoteTypeField.of("Back"), 1));
+        assertThat(addField).isEqualTo("{\"op\":\"addField\",\"field\":{\"name\":\"Back\"},\"index\":1}");
+        var addFieldNoIndex = mapper.writeValueAsString(StructureEdit.addField(NoteTypeField.of("Back")));
+        assertThat(addFieldNoIndex).doesNotContain("index");
+        var updateField = mapper.writeValueAsString(
+                StructureEdit.updateField("Front", Patch.font(null, 24)));
+        assertThat(updateField).isEqualTo("{\"op\":\"updateField\",\"name\":\"Front\",\"patch\":{\"fontSize\":24}}");
+        var moveField = mapper.writeValueAsString(StructureEdit.moveField("Front", 0));
+        assertThat(moveField).isEqualTo("{\"op\":\"moveField\",\"index\":0,\"name\":\"Front\"}");
+        var removeTemplate = mapper.writeValueAsString(StructureEdit.removeTemplate("Card 1"));
+        assertThat(removeTemplate).isEqualTo("{\"op\":\"removeTemplate\",\"name\":\"Card 1\"}");
+    }
+
+    @Test
+    void structureEditValidatesPerOpPayload() {
+        assertThatExceptionOfType(NullPointerException.class).isThrownBy(
+                () -> new StructureEdit(StructureEditOp.ADD_FIELD, null, null, null, null, null));
+        assertThatExceptionOfType(NullPointerException.class).isThrownBy(
+                () -> new StructureEdit(StructureEditOp.UPDATE_FIELD, null, null, "Front", null, null));
+        assertThatExceptionOfType(NullPointerException.class).isThrownBy(
+                () -> new StructureEdit(StructureEditOp.MOVE_TEMPLATE, null, null, "Card 1", null, null));
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> new StructureEdit(StructureEditOp.REMOVE_FIELD, null, 0, "Front", null, null));
+    }
+
+    @Test
+    void patchRequiresAtLeastOnePropertyAndOmitsUnset() throws Exception {
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> new Patch(null, null, null, null, null, null, null, null, null, null, null,
+                        null, null, null, null, null));
+        var json = mapper.writeValueAsString(Patch.rename("Back"));
+        assertThat(json).isEqualTo("{\"name\":\"Back\"}");
+        var font = mapper.writeValueAsString(Patch.font("Times", 18));
+        assertThat(font).isEqualTo("{\"fontFamily\":\"Times\",\"fontSize\":18}");
+    }
+
+    @Test
+    void editStructureValidatesEditsAndNoteType() {
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> EditStructure.of(new Reference(null, "Basic"), List.of()));
+        assertThatExceptionOfType(NullPointerException.class).isThrownBy(
+                () -> EditStructure.of(null,
+                        List.of(StructureEdit.removeField("Front"))));
+    }
+
+    @Test
+    void noteTypeUpdatePatchRequiresAtLeastOneProperty() throws Exception {
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> new NoteTypePatch(null, null, null, null, null, null));
+        var update = ankiconnect.noteTypes.request.Update.of(new Reference(null, "Basic"),
+                NoteTypePatch.rename("Renamed"));
+        var json = mapper.writeValueAsString(update);
+        assertThat(json).isEqualTo("{\"noteType\":{\"name\":\"Basic\"},\"patch\":{\"name\":\"Renamed\"}}");
+    }
+
+    @Test
+    void replaceTextSerializesSelectorsAndTargets() throws Exception {
+        var byNoteTypes = ReplaceText.of("foo", "bar",
+                List.of(new Reference(null, "Basic")));
+        var json = mapper.writeValueAsString(byNoteTypes);
+        assertThat(json).contains("\"noteTypes\":[{\"name\":\"Basic\"}]")
+                .doesNotContain("allNoteTypes");
+        var all = ReplaceText.allNoteTypes("foo", "");
+        assertThat(mapper.writeValueAsString(all)).contains("\"allNoteTypes\":true", "\"replace\":\"\"");
+        var targeted = byNoteTypes.withTargets(List.of(ReplaceTarget.QUESTION, ReplaceTarget.CSS));
+        assertThat(mapper.writeValueAsString(targeted)).contains("\"targets\":[\"question\",\"css\"]");
+    }
+
+    @Test
+    void replaceTextValidatesSelector() {
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> new ReplaceText("foo", "bar",
+                        List.of(new Reference(null, "Basic")), true, null, null));
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> new ReplaceText("foo", "bar",
+                        null, null, null, null));
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> new ReplaceText("foo", "bar",
+                        null, false, null, null));
+        assertThatExceptionOfType(IllegalStateException.class).isThrownBy(
+                () -> ReplaceText.of("", "bar",
+                        List.of(new Reference(null, "Basic"))));
+    }
+
+    @Test
+    void deleteUnusedSerializesNoteTypeReferences() throws Exception {
+        var json = mapper.writeValueAsString(
+                DeleteUnused.of(List.of(new Reference(null, "Basic"))));
+        assertThat(json).isEqualTo("{\"noteTypes\":[{\"name\":\"Basic\"}]}");
+    }
+
+    @Test
+    void templateUsageDeserializes() throws Exception {
+        var usage = mapper.readValue("""
+                [{"templateName":"Card 1","questionFields":["Front"],"answerFields":["Back","Front"]}]""",
+                new TypeReference<List<TemplateUsage>>() { }).get(0);
+        assertThat(usage.templateName()).isEqualTo("Card 1");
+        assertThat(usage.questionFields()).containsExactly("Front");
+        assertThat(usage.answerFields()).containsExactly("Back", "Front");
+    }
+
+    @Test
+    void noteTypeCleanupItemDeserializesVariants() throws Exception {
+        var json = """
+                {"items":[
+                  {"index":0,"result":{"changed":true}},
+                  {"index":1,"error":{"code":1001,"message":"notFound"}}
+                ]}""";
+        var items = mapper.readValue(json, new TypeReference<Items<NoteTypeCleanupItem>>() { });
+        assertThat(items.items()).hasSize(2);
+        assertThat(items.items().get(0).isError()).isFalse();
+        assertThat(items.items().get(0).result().changed()).isTrue();
+        assertThat(items.items().get(1).isError()).isTrue();
+        assertThat(items.items().get(1).error().code()).isEqualTo(1001);
     }
 }

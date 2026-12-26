@@ -35,8 +35,8 @@ Then depend on it:
 
 Every public method on the endpoint group classes — obtained via `AnkiConnect`'s accessors
 (`anki.notes()`, `anki.decks()`, ...) — maps to one AnkiConnect v1 endpoint. Currently the
-`notes.*`, `cards.*`, `collection.*`, `decks.*`, and `tags.*` groups plus discovery, access,
-profiles, and operation tracking are implemented:
+`notes.*`, `cards.*`, `noteTypes.*`, `collection.*`, `decks.*`, and `tags.*` groups plus
+discovery, access, profiles, and operation tracking are implemented:
 
 | Method              | Endpoint                   |
 |---------------------|----------------------------|
@@ -61,6 +61,14 @@ profiles, and operation tracking are implemented:
 | `searchCards`       | `cards.search`             |
 | `setCardFlags`      | `cards.setFlags`           |
 | `setCardsSuspended` | `cards.setSuspended`       |
+| `listNoteTypes`     | `noteTypes.list`           |
+| `getNoteType`       | `noteTypes.get`            |
+| `createNoteType`    | `noteTypes.create`         |
+| `updateNoteType`    | `noteTypes.update`         |
+| `editNoteTypeStructure` | `noteTypes.editStructure` |
+| `getTemplateUsage`  | `noteTypes.getTemplateUsage` |
+| `replaceNoteTypeText` | `noteTypes.replaceText` |
+| `deleteUnusedNoteTypes` | `noteTypes.deleteUnused` |
 | `getCollection`     | `collection.get`           |
 | `syncCollection`    | `collection.sync`          |
 | `refreshCollection` | `collection.refresh`       |
@@ -84,7 +92,7 @@ profiles, and operation tracking are implemented:
 | `convertNotes`      | `notes.convert`            |
 | `findEmptyNotes`    | `notes.findEmpty`          |
 
-The other endpoint groups (models, scheduling, ...) are not covered yet.
+The other endpoint groups (scheduling, media, ...) are not covered yet.
 
 `api.execute` and `profiles.switch` run as operations: they return an `OperationHandle` whose
 final result is read with `getOperation` or `waitForOperation`:
