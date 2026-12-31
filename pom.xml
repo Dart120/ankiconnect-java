@@ -8,6 +8,23 @@
     <version>0.1.0-SNAPSHOT</version>
     <packaging>jar</packaging>
 
+    <name>ankiconnect-java</name>
+    <description>Java client for AnkiConnect</description>
+    <url>https://github.com/Dart120/ankiconnect-java</url>
+    <licenses>
+        <license>
+            <name>MIT</name>
+            <url>https://opensource.org/license/mit</url>
+        </license>
+    </licenses>
+    <developers>
+        <developer><name>Irenitemi Agbejule</name></developer>
+    </developers>
+    <scm>
+        <url>https://github.com/Dart120/ankiconnect-java</url>
+        <connection>scm:git:https://github.com/Dart120/ankiconnect-java.git</connection>
+    </scm>
+
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -87,6 +104,13 @@
     </dependencies>
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.sonatype.central</groupId>
+                <artifactId>central-publishing-maven-plugin</artifactId>
+                <version>0.12.0</version>
+                <extensions>true</extensions>
+                <configuration><publishingServerId>central</publishingServerId></configuration>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
