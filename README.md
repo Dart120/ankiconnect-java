@@ -25,7 +25,7 @@ Then depend on it:
 
 ```xml
 <dependency>
-    <groupId>com.github.dart120</groupId>
+    <groupId>io.github.dart120</groupId>
     <artifactId>ankiconnect-java</artifactId>
     <version>0.1.0-SNAPSHOT</version>
 </dependency>
