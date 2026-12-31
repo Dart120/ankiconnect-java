@@ -11,6 +11,7 @@ import java.util.Objects;
  * Default.
  *
  * @param deck the deck to resolve, by id or name
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Get(Reference deck, SessionId session) {

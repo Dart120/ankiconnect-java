@@ -5,6 +5,7 @@ import ankiconnect.AnkiConnectException;
 import ankiconnect.AnkiConnectHttpClient;
 import ankiconnect.AnkiConnectResponse;
 import ankiconnect.EndpointGroup;
+import ankiconnect.operations.Operations;
 import ankiconnect.media.request.Delete;
 import ankiconnect.media.request.Get;
 import ankiconnect.media.request.GetDirectory;
@@ -90,7 +91,7 @@ public class Media extends EndpointGroup {
      * Stores a media file ({@code media.store}).
      *
      * <p>The operation's result is a {@link MediaStored}; track it via
-     * {@link AnkiConnect#waitForOperation}.</p>
+     * {@link Operations#waitForOperation(OperationHandle, java.time.Duration)}.</p>
      *
      * @throws AnkiConnectException if the API returns an error
      */

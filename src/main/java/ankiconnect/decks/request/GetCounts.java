@@ -12,6 +12,7 @@ import java.util.Objects;
  * @param deck the deck to count, by id or name
  * @param includeChildren whether subdecks are included; {@code null} applies the API default
  *                       ({@code true})
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record GetCounts(Reference deck, Boolean includeChildren, SessionId session) {

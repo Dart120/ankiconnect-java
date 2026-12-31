@@ -12,7 +12,9 @@ import java.util.Objects;
  * Parameters for {@code cards.move}: moves cards with {@code Collection.set_deck} and
  * target-preset invariants.
  *
+ * @param ids the cards to move
  * @param deck the target deck, by id or name
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Move(List<EntityId> ids, Reference deck, SessionId session) {

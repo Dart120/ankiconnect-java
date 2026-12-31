@@ -12,6 +12,7 @@ import java.util.Objects;
  *
  * @param ids the cards to suspend or restore
  * @param suspended whether to suspend ({@code true}) or restore ({@code false}) the cards
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record SetSuspended(List<EntityId> ids, boolean suspended, SessionId session) {

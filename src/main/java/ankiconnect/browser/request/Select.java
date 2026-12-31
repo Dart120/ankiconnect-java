@@ -9,6 +9,10 @@ import java.util.List;
 /**
  * Parameters for {@code browser.select}: select cards or notes in the browser. Exactly one of
  * {@code cardIds} or {@code noteIds} must be given. Runs as an operation.
+ *
+ * @param cardIds the cards to select, or {@code null} when selecting notes
+ * @param noteIds the notes to select, or {@code null} when selecting cards
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Select(List<EntityId> cardIds, List<EntityId> noteIds, SessionId session) {

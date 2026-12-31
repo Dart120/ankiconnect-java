@@ -13,6 +13,7 @@ import java.io.IOException;
  * A JSON-RPC 2.0 response envelope from the AnkiConnect v1 API: exactly one of {@code result}
  * (success) or {@code error} (failure) is present.
  *
+ * @param <T> the type of a successful result
  * @param jsonrpc the JSON-RPC version
  * @param id the id of the request this response belongs to
  * @param result the successful result, or {@code null} on error

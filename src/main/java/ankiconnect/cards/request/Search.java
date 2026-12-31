@@ -12,6 +12,8 @@ import java.util.Objects;
  * @param query the Anki search query
  * @param limit the maximum number of ids to return; {@code null} applies the API default
  * @param cursor a pagination cursor from a previous page; {@code null} for the first page
+ * @param sort the sort order for results; {@code null} applies the API default
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Search(String query, Integer limit, String cursor, Sort sort, SessionId session) {

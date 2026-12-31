@@ -8,6 +8,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  *
  * @param includeMedia whether to include media in the sync; {@code null} applies the API default
  *                     ({@code true}), intersected with the profile's media-sync settings
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Sync(Boolean includeMedia, SessionId session) {

@@ -4,6 +4,7 @@ import ankiconnect.AnkiConnect;
 import ankiconnect.AnkiConnectException;
 import ankiconnect.AnkiConnectHttpClient;
 import ankiconnect.EndpointGroup;
+import ankiconnect.operations.Operations;
 import ankiconnect.advanced.request.ImportReviews;
 import ankiconnect.advanced.request.UpdateCardScheduling;
 import ankiconnect.cards.response.Card;
@@ -45,7 +46,7 @@ public class Advanced extends EndpointGroup {
      * Imports review history ({@code advanced.reviews.import}).
      *
      * <p>The operation's result is a {@code Count}; track it via
-     * {@link AnkiConnect#waitForOperation}.</p>
+     * {@link Operations#waitForOperation(OperationHandle, java.time.Duration)}.</p>
      *
      * @throws AnkiConnectException if the API returns an error
      */

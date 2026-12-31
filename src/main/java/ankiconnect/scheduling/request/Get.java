@@ -8,6 +8,9 @@ import java.util.Objects;
 
 /**
  * Parameters for {@code scheduling.get}: read a card's scheduling state.
+ *
+ * @param cardId the card to read
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Get(EntityId cardId, SessionId session) {

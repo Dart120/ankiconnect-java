@@ -4,6 +4,7 @@ import ankiconnect.AnkiConnect;
 import ankiconnect.AnkiConnectException;
 import ankiconnect.AnkiConnectHttpClient;
 import ankiconnect.EndpointGroup;
+import ankiconnect.operations.Operations;
 import ankiconnect.reviewer.request.Answer;
 import ankiconnect.reviewer.request.Get;
 import ankiconnect.reviewer.request.PlayAudio;
@@ -130,7 +131,7 @@ public class Reviewer extends EndpointGroup {
      * Answers the current card ({@code reviewer.answer}).
      *
      * <p>The operation's result is an {@link AnswerResult}; track it via
-     * {@link AnkiConnect#waitForOperation}.</p>
+     * {@link Operations#waitForOperation(OperationHandle, java.time.Duration)}.</p>
      *
      * @throws AnkiConnectException if the reviewer is inactive or the API returns an error
      */

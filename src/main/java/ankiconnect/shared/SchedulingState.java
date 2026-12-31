@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
  *
  * @param type the scheduling state of the card
  * @param queue the queue the card sits in
+ * @param due the card's due value
  * @param intervalDays the card's interval, in days
  * @param learningIntervalSeconds the learning interval in seconds, or {@code null} when not
  *                                applicable

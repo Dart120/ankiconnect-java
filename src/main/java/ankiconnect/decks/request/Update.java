@@ -10,6 +10,8 @@ import java.util.Objects;
  * Parameters for {@code decks.update}: renames a deck using native hierarchy handling.
  *
  * @param deck the deck to rename, by id or name
+ * @param name the deck's new name
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Update(Reference deck, String name, SessionId session) {

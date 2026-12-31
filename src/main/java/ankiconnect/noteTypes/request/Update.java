@@ -8,6 +8,10 @@ import java.util.Objects;
 
 /**
  * Parameters for {@code noteTypes.update}: change the nonstructural settings of a note type.
+ *
+ * @param noteType the note type to update, by id or name
+ * @param patch the settings to change
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Update(Reference noteType, NoteTypePatch patch, SessionId session) {

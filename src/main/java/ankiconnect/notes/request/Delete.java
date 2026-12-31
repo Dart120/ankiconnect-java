@@ -9,6 +9,9 @@ import java.util.Objects;
 
 /**
  * Parameters for {@code notes.delete}.
+ *
+ * @param ids the notes to delete
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Delete(List<EntityId> ids, SessionId session) {

@@ -23,6 +23,16 @@ import java.util.Objects;
  *
  * <p>Prefer the static factory for the operation you need; it selects the right payload and
  * validates the combination.</p>
+ *
+ * @param op which structural edit to apply
+ * @param field the field to add, for {@code addField}; {@code null} otherwise
+ * @param index the insertion or target position, for {@code addField}, {@code addTemplate},
+ *              {@code moveField}, or {@code moveTemplate}; {@code null} otherwise
+ * @param name the name of the field or template being updated, moved, or removed; {@code null}
+ *             for {@code addField} and {@code addTemplate}
+ * @param template the template to add, for {@code addTemplate}; {@code null} otherwise
+ * @param patch the properties to change, for {@code updateField} or {@code updateTemplate};
+ *              {@code null} otherwise
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record StructureEdit(StructureEditOp op,

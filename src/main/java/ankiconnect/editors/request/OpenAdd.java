@@ -5,6 +5,9 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 
 /**
  * Parameters for {@code editors.openAdd}: open the add editor. Runs as an operation.
+ *
+ * @param note the draft to open the editor with, or {@code null} to open it empty
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record OpenAdd(DraftInput note, SessionId session) {

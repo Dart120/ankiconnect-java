@@ -13,6 +13,19 @@ import java.util.Objects;
  * Parameters for {@code noteTypes.create}: create a normal or cloze note type with at least one
  * field and one template. Field and template names must be unique by Anki's own comparison
  * (Unicode NFC-normalized and case-insensitive); repeats fail with {@code validationFailed}.
+ *
+ * @param name the note type's name
+ * @param kind the note type's kind, or {@code null} for the API default (normal)
+ * @param fields the note type's field definitions, in order
+ * @param templates the note type's card templates, in order
+ * @param css the shared CSS for all of the note type's templates, or {@code null} for none
+ * @param sortField the name of the field used to sort and deduplicate notes, or {@code null}
+ *                  for the first field
+ * @param latexHeader the LaTeX document header, or {@code null} for the Anki default
+ * @param latexFooter the LaTeX document footer, or {@code null} for the Anki default
+ * @param latexSvg whether LaTeX is rendered to SVG instead of PNG, or {@code null} for the API
+ *                 default
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Create(String name,

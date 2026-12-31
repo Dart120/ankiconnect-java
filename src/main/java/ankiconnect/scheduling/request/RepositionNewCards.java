@@ -9,6 +9,15 @@ import java.util.Objects;
 
 /**
  * Parameters for {@code scheduling.repositionNewCards}: assign positions to active new cards.
+ *
+ * @param cardIds the new cards to reposition
+ * @param startingFrom the first position to assign
+ * @param stepSize the gap between assigned positions; {@code null} applies the API default
+ * @param randomize whether to shuffle the cards before assigning positions; {@code null}
+ *                  applies the API default
+ * @param shiftExisting whether to shift existing cards at or after {@code startingFrom} to make
+ *                      room; {@code null} applies the API default
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record RepositionNewCards(List<EntityId> cardIds,

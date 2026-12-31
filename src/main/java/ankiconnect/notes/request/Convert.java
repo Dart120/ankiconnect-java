@@ -12,9 +12,12 @@ import java.util.Objects;
 /**
  * Parameters for {@code notes.convert}: executes a previously planned note conversion.
  *
+ * @param ids the notes to convert
+ * @param target the note type to convert to
  * @param fields the field mappings from source to target
  * @param templates the template mappings from source to target
  * @param planToken the token returned by {@code notes.planConversion}
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Convert(List<EntityId> ids,

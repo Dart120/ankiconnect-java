@@ -5,6 +5,7 @@ import ankiconnect.AnkiConnectException;
 import ankiconnect.AnkiConnectHttpClient;
 import ankiconnect.AnkiConnectResponse;
 import ankiconnect.EndpointGroup;
+import ankiconnect.operations.Operations;
 import ankiconnect.application.request.ImportFile;
 import ankiconnect.application.request.Navigate;
 import ankiconnect.application.response.ExitResult;
@@ -29,7 +30,7 @@ import java.util.Map;
  * request validation, DTO shape, and wiring — is covered by the unit tests.</p>
  *
  * <p>{@code navigate} and {@code importFile} run as operations: they return an
- * {@link OperationHandle} to track via {@link AnkiConnect#waitForOperation}.</p>
+ * {@link OperationHandle} to track via {@link Operations#waitForOperation(OperationHandle, java.time.Duration)}.</p>
  */
 public class Application extends EndpointGroup {
 
@@ -56,7 +57,7 @@ public class Application extends EndpointGroup {
      * Imports a file ({@code application.importFile}).
      *
      * <p>The operation's result is an {@code ImportResult}; track it via
-     * {@link AnkiConnect#waitForOperation}. Omitting the path opens the native file picker.</p>
+     * {@link Operations#waitForOperation(OperationHandle, java.time.Duration)}. Omitting the path opens the native file picker.</p>
      *
      * @throws AnkiConnectException if the API returns an error
      */
@@ -69,7 +70,7 @@ public class Application extends EndpointGroup {
      * Opens one of the application's views ({@code application.navigate}).
      *
      * <p>The operation's result is an {@link Ack}; track it via
-     * {@link AnkiConnect#waitForOperation}.</p>
+     * {@link Operations#waitForOperation(OperationHandle, java.time.Duration)}.</p>
      *
      * @throws AnkiConnectException if the API returns an error
      */

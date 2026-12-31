@@ -10,6 +10,7 @@ import java.util.Objects;
  * The due value of a card's scheduling state: a position in the new queue, a timestamp, or a
  * day offset. Exactly one payload field is set, matching {@code kind}.
  *
+ * @param kind which payload field is set
  * @param position the position in the new queue, or {@code null}
  * @param at the due timestamp, or {@code null}
  * @param day the due day offset, or {@code null}

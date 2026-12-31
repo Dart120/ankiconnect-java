@@ -11,7 +11,9 @@ import java.util.Objects;
  * Parameters for {@code cards.setFlags}: sets the user flag through Anki native flag
  * persistence.
  *
+ * @param ids the cards to flag
  * @param flag the flag to set, from 0 (no flag) to 7
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record SetFlags(List<EntityId> ids, int flag, SessionId session) {

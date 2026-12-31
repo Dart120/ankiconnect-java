@@ -8,6 +8,9 @@ import java.util.Objects;
 
 /**
  * Parameters for {@code scheduling.answerMany}: answer several cards in one request.
+ *
+ * @param answers the per-card answers
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record AnswerMany(List<Answer> answers, SessionId session) {

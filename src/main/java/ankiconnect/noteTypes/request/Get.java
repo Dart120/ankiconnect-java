@@ -9,6 +9,9 @@ import java.util.Objects;
 /**
  * Parameters for {@code noteTypes.get} and {@code noteTypes.getTemplateUsage}: address a note
  * type by id or name.
+ *
+ * @param noteType the note type to address, by id or name
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Get(Reference noteType, SessionId session) {

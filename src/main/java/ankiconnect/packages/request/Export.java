@@ -9,6 +9,12 @@ import java.util.Objects;
 /**
  * Parameters for {@code packages.export}: export a deck to an {@code .apkg} file. Runs as an
  * operation.
+ *
+ * @param deck the deck to export
+ * @param path the path to write the {@code .apkg} file to
+ * @param includeScheduling whether to include scheduling history; {@code null} applies the API
+ *                          default
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Export(Reference deck, String path, Boolean includeScheduling, SessionId session) {

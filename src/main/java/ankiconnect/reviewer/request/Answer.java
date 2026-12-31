@@ -8,6 +8,10 @@ import java.util.Objects;
 
 /**
  * Parameters for {@code reviewer.answer}: answer the shown card. Runs as an operation.
+ *
+ * @param stateToken the state token for the shown card, from {@code reviewer.get}
+ * @param rating the rating to answer with
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Answer(String stateToken, Rating rating, SessionId session) {

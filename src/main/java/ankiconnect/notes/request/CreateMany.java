@@ -9,8 +9,10 @@ import java.util.Objects;
 /**
  * Parameters for {@code notes.createMany}: creates several notes in one call.
  *
+ * @param notes the note inputs to create
  * @param atomic whether the whole batch fails on the first error; {@code null} applies the API
  *               default
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record CreateMany(List<NoteInput> notes, Boolean atomic, SessionId session) {

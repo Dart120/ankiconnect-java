@@ -8,6 +8,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * collection caches first.
  *
  * @param target what to refresh; {@code null} applies the API default ({@code "windows"})
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Refresh(RefreshTarget target, SessionId session) {

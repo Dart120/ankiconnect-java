@@ -13,11 +13,13 @@ import java.util.Objects;
  * <p>Exactly one selector must be given: {@code noteIds} or {@code allNotes=true}; an omitted
  * selector is never interpreted as all notes.</p>
  *
+ * @param from the tag to replace
  * @param to the tag to replace it with
  * @param noteIds the notes to replace the tag on, or {@code null} when using the
  *                {@code allNotes} selector
  * @param allNotes whether to replace the tag on all notes; must be {@code true} when used as the
  *                 selector, or {@code null} when selecting by note ids
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Replace(String from,

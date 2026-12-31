@@ -8,6 +8,12 @@ import java.util.Objects;
 /**
  * Parameters for {@code editors.updateDraft}: change an open editor's draft. Runs as an
  * operation.
+ *
+ * @param editorId the id of the editor to update
+ * @param patch the properties to change
+ * @param mode how {@code patch}'s tags apply to the draft's existing tags; {@code null} applies
+ *             the API default
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record UpdateDraft(String editorId, EditorPatch patch, DraftMode mode, SessionId session) {

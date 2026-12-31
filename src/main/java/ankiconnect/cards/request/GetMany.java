@@ -9,6 +9,9 @@ import java.util.Objects;
 
 /**
  * Parameters for {@code cards.getMany}: gets cards in input order.
+ *
+ * @param ids the cards to get
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record GetMany(List<EntityId> ids, SessionId session) {

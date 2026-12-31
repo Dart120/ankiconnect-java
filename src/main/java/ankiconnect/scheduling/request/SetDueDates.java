@@ -9,6 +9,10 @@ import java.util.Objects;
 
 /**
  * Parameters for {@code scheduling.setDueDate}: set the due date of cards.
+ *
+ * @param cardIds the cards to set the due date of
+ * @param days the due date, as an Anki due-date range expression (e.g. {@code "0"}, {@code "1-3"})
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record SetDueDates(List<EntityId> cardIds, String days, SessionId session) {

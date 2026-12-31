@@ -15,6 +15,7 @@ import java.util.Objects;
  * @param deck the deck to add the note to
  * @param fields the field values, keyed by field name
  * @param tags the note's tags
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record DraftInput(Reference noteType,

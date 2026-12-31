@@ -5,6 +5,10 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 
 /**
  * Parameters for {@code scheduling.getQueue}: read the queue of the currently selected deck.
+ *
+ * @param fetchLimit the maximum number of queued cards to return, from 1 to 1000; {@code null}
+ *                   applies the API default
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record GetQueue(Integer fetchLimit, SessionId session) {

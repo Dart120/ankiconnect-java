@@ -7,6 +7,10 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 /**
  * Parameters for {@code deckPresets.create}: create a preset by cloning an existing preset or
  * the native defaults.
+ *
+ * @param name the new preset's name
+ * @param cloneFrom the preset to clone, or {@code null} to clone the native defaults
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Create(String name, Reference cloneFrom, SessionId session) {

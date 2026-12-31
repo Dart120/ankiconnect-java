@@ -11,6 +11,7 @@ import java.util.Objects;
  *
  * @param source the note type to convert from
  * @param target the note type to convert to
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record PlanConversion(Reference source, Reference target, SessionId session) {

@@ -8,6 +8,10 @@ import java.util.Objects;
 
 /**
  * Parameters for {@code notes.update}.
+ *
+ * @param id the note to update
+ * @param patch the properties to change
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Update(EntityId id, NotePatch patch, SessionId session) {

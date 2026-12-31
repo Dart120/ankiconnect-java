@@ -13,6 +13,16 @@ import java.util.Objects;
  *
  * <p>Exactly one selector must be given: {@code noteTypes} or {@code allNoteTypes=true}; an
  * omitted selector is never interpreted as all note types.</p>
+ *
+ * @param find the literal text to find
+ * @param replace the text to replace it with
+ * @param noteTypes the note types to replace the text in, or {@code null} when using the
+ *                  {@code allNoteTypes} selector
+ * @param allNoteTypes whether to replace the text in all note types; must be {@code true} when
+ *                     used as the selector, or {@code null} when selecting by note type
+ * @param targets which template properties to replace the text in, or {@code null} for the API
+ *                default
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ReplaceText(String find,

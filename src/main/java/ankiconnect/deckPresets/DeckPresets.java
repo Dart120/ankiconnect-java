@@ -5,6 +5,7 @@ import ankiconnect.AnkiConnectException;
 import ankiconnect.AnkiConnectHttpClient;
 import ankiconnect.AnkiConnectResponse;
 import ankiconnect.EndpointGroup;
+import ankiconnect.operations.Operations;
 import ankiconnect.deckPresets.request.Assign;
 import ankiconnect.deckPresets.request.Create;
 import ankiconnect.deckPresets.request.Delete;
@@ -28,7 +29,7 @@ import java.util.Map;
  * {@link #listDeckPresets()} calls {@code deckPresets.list}.</p>
  *
  * <p>{@code update}, {@code assign}, and {@code delete} run as operations: they return an
- * {@link OperationHandle} to track via {@link AnkiConnect#waitForOperation}.</p>
+ * {@link OperationHandle} to track via {@link Operations#waitForOperation(OperationHandle, java.time.Duration)}.</p>
  */
 public class DeckPresets extends EndpointGroup {
 

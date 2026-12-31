@@ -1,5 +1,6 @@
 package ankiconnect.shared;
 
+import ankiconnect.operations.Operations;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 /**
@@ -7,7 +8,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
  * {@code profiles.switch}).
  *
  * <p>Observe completion with {@code operations.get} (see
- * {@link ankiconnect.AnkiConnect#getOperation(String)}), which eventually carries the final
+ * {@link Operations#getOperation(String)}), which eventually carries the final
  * result in an {@link Operation}.</p>
  *
  * @param operationId the id of the created operation

@@ -8,6 +8,7 @@ import java.util.Objects;
  * A deck entity, as returned by the deck endpoints.
  *
  * @param id the deck id, or {@code null} when creating a new deck
+ * @param name the deck name
  * @param kind the deck kind, or {@code null} for the default
  * @param presetId the id of the deck's preset, or {@code null}
  */

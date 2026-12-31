@@ -9,6 +9,14 @@ import java.util.Objects;
 
 /**
  * Parameters for {@code scheduling.reset}: reset cards to their pre-learning state.
+ *
+ * @param cardIds the cards to reset
+ * @param restorePosition whether to restore the card's original new-card position;
+ *                        {@code null} applies the API default
+ * @param resetCounts whether to reset the card's learning/review counts; {@code null} applies
+ *                    the API default
+ * @param log whether to log the reset as a revlog entry; {@code null} applies the API default
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Reset(List<EntityId> cardIds,

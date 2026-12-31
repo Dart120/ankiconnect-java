@@ -11,6 +11,9 @@ import java.util.Objects;
  *
  * <p>The import is transactional: every record is validated before any is written, and duplicate
  * ids — both within the request and against the collection — are rejected.</p>
+ *
+ * @param reviews the review history records to import
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ImportReviews(List<ReviewImport> reviews, SessionId session) {

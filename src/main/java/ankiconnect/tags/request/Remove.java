@@ -11,6 +11,8 @@ import java.util.Objects;
  * Parameters for {@code tags.remove}: remove tags on selected notes.
  *
  * @param noteIds the notes to remove the tags from
+ * @param tags the tags to remove
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Remove(List<EntityId> noteIds, List<String> tags, SessionId session) {

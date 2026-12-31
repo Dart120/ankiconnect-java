@@ -16,6 +16,7 @@ import java.util.Objects;
  * @param decks the decks to delete, by id or name
  * @param deleteCards the acknowledgement flag; must be {@code true}, as deleting a deck
  *                    always deletes its cards
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Delete(List<Reference> decks, boolean deleteCards, SessionId session) {

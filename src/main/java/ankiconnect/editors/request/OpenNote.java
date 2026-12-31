@@ -8,6 +8,9 @@ import java.util.Objects;
 
 /**
  * Parameters for {@code editors.openNote}: open the note editor. Runs as an operation.
+ *
+ * @param noteId the note to open
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record OpenNote(EntityId noteId, SessionId session) {

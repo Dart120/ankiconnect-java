@@ -9,6 +9,9 @@ import java.util.Objects;
 /**
  * Parameters for {@code cards.get}: reads stored card state without rendering or predicting
  * answers.
+ *
+ * @param id the card to get
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Get(EntityId id, SessionId session) {

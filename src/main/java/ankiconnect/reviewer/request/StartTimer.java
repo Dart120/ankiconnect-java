@@ -7,6 +7,9 @@ import java.util.Objects;
 
 /**
  * Parameters for {@code reviewer.startTimer}: start the answer timer for the shown card.
+ *
+ * @param stateToken the state token for the shown card, from {@code reviewer.get}
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record StartTimer(String stateToken, SessionId session) {

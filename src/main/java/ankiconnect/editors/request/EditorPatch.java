@@ -14,6 +14,7 @@ import java.util.Map;
  * @param noteType the draft's note type, or {@code null} to leave it unchanged
  * @param fields field values to set, or {@code null} to leave them unchanged
  * @param tags tags to set or append, or {@code null} to leave them unchanged
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record EditorPatch(Reference deck,

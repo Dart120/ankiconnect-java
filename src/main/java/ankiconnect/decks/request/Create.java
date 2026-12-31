@@ -8,6 +8,9 @@ import java.util.Objects;
 /**
  * Parameters for {@code decks.create}: creates a normal deck, returning the existing deck for
  * an exact existing name.
+ *
+ * @param name the deck's name
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Create(String name, SessionId session) {

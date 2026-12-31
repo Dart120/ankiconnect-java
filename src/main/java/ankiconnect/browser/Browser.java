@@ -4,6 +4,7 @@ import ankiconnect.AnkiConnect;
 import ankiconnect.AnkiConnectException;
 import ankiconnect.AnkiConnectHttpClient;
 import ankiconnect.EndpointGroup;
+import ankiconnect.operations.Operations;
 import ankiconnect.browser.request.GetSelection;
 import ankiconnect.browser.request.Open;
 import ankiconnect.browser.request.Select;
@@ -48,7 +49,7 @@ public class Browser extends EndpointGroup {
      * Opens the card browser ({@code browser.open}).
      *
      * <p>The operation's result is a {@link BrowserState}; track it via
-     * {@link AnkiConnect#waitForOperation}.</p>
+     * {@link Operations#waitForOperation(OperationHandle, java.time.Duration)}.</p>
      *
      * @throws AnkiConnectException if the API returns an error
      */
@@ -61,7 +62,7 @@ public class Browser extends EndpointGroup {
      * Selects cards or notes in the browser ({@code browser.select}).
      *
      * <p>The operation's result is a {@link BrowserState}; track it via
-     * {@link AnkiConnect#waitForOperation}. Selecting does not open a closed browser.</p>
+     * {@link Operations#waitForOperation(OperationHandle, java.time.Duration)}. Selecting does not open a closed browser.</p>
      *
      * @throws AnkiConnectException if the API returns an error
      */

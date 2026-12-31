@@ -7,6 +7,9 @@ import java.util.Objects;
 
 /**
  * Parameters for {@code reviewer.showQuestion}: flip the shown card to its question side.
+ *
+ * @param stateToken the state token for the shown card, from {@code reviewer.get}
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ShowQuestion(String stateToken, SessionId session) {

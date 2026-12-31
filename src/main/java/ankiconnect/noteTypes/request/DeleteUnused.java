@@ -10,6 +10,9 @@ import java.util.Objects;
 /**
  * Parameters for {@code noteTypes.deleteUnused}: delete only the explicitly selected note types
  * whose use count is zero.
+ *
+ * @param noteTypes the note types to delete if unused
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record DeleteUnused(List<Reference> noteTypes, SessionId session) {

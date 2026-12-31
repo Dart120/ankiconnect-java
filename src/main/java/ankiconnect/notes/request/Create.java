@@ -16,8 +16,10 @@ import java.util.Objects;
  * @param noteType the note type to create
  * @param deck the deck to create the note in
  * @param fields the field values, keyed by field name
+ * @param tags the note's tags
  * @param duplicates how to handle duplicate notes
  * @param rejectEmptyQuestions whether notes with empty question fields are rejected
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Create(Reference noteType,

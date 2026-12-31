@@ -8,6 +8,10 @@ import java.util.Objects;
 
 /**
  * Parameters for {@code advanced.cards.update}: patch a card's raw scheduling fields.
+ *
+ * @param cardId the card to patch
+ * @param patch the scheduling fields to change
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record UpdateCardScheduling(EntityId cardId, RawCardPatch patch, SessionId session) {

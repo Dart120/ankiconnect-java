@@ -4,6 +4,7 @@ import ankiconnect.AnkiConnect;
 import ankiconnect.AnkiConnectException;
 import ankiconnect.AnkiConnectHttpClient;
 import ankiconnect.EndpointGroup;
+import ankiconnect.operations.Operations;
 import ankiconnect.editors.request.OpenAdd;
 import ankiconnect.editors.request.OpenNote;
 import ankiconnect.editors.request.UpdateDraft;
@@ -38,7 +39,7 @@ public class Editors extends EndpointGroup {
      * Opens the add editor ({@code editors.openAdd}).
      *
      * <p>The operation's result is an {@link EditorState}; track it via
-     * {@link AnkiConnect#waitForOperation}.</p>
+     * {@link Operations#waitForOperation(OperationHandle, java.time.Duration)}.</p>
      *
      * @throws AnkiConnectException if the API returns an error
      */
@@ -51,7 +52,7 @@ public class Editors extends EndpointGroup {
      * Opens the note editor ({@code editors.openNote}).
      *
      * <p>The operation's result is an {@link EditorState}; track it via
-     * {@link AnkiConnect#waitForOperation}.</p>
+     * {@link Operations#waitForOperation(OperationHandle, java.time.Duration)}.</p>
      *
      * @throws AnkiConnectException if the note does not exist or the API returns an error
      */
@@ -64,7 +65,7 @@ public class Editors extends EndpointGroup {
      * Changes an open editor's draft ({@code editors.updateDraft}).
      *
      * <p>The operation's result is an {@link EditorState}; track it via
-     * {@link AnkiConnect#waitForOperation}.</p>
+     * {@link Operations#waitForOperation(OperationHandle, java.time.Duration)}.</p>
      *
      * @throws AnkiConnectException if the editor does not exist or the API returns an error
      */

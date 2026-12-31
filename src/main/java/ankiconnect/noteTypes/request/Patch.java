@@ -7,6 +7,34 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * The patch carried by an {@code updateField} or {@code updateTemplate} edit. Field patches use
  * the field properties, template patches the template properties; at least one property must be
  * given. Unset properties are omitted from the request.
+ *
+ * @param name the field's or template's new name, or {@code null} to leave it unchanged
+ * @param fontFamily the field's editor font family, or {@code null} to leave it unchanged
+ * @param fontSize the field's editor font size, or {@code null} to leave it unchanged
+ * @param description the field's help text, or {@code null} to leave it unchanged
+ * @param sticky whether the field's value carries over to the next new note, or {@code null}
+ *               to leave it unchanged
+ * @param rtl whether the field is edited right-to-left, or {@code null} to leave it unchanged
+ * @param plainText whether the field uses the plain-text editor, or {@code null} to leave it
+ *                  unchanged
+ * @param collapsed whether the field is collapsed by default, or {@code null} to leave it
+ *                  unchanged
+ * @param excludeFromSearch whether the field is excluded from default-field search, or
+ *                          {@code null} to leave it unchanged
+ * @param questionHtml the template's question-side rendering template, or {@code null} to
+ *                     leave it unchanged
+ * @param answerHtml the template's answer-side rendering template, or {@code null} to leave it
+ *                   unchanged
+ * @param browserQuestionHtml the template's browser question-side rendering template, or
+ *                            {@code null} to leave it unchanged
+ * @param browserAnswerHtml the template's browser answer-side rendering template, or
+ *                          {@code null} to leave it unchanged
+ * @param deck the deck cards from this template are moved to, or {@code null} to leave it
+ *             unchanged
+ * @param browserFontFamily the template's browser font family, or {@code null} to leave it
+ *                          unchanged
+ * @param browserFontSize the template's browser font size, or {@code null} to leave it
+ *                        unchanged
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Patch(String name,

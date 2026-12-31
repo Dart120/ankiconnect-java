@@ -11,6 +11,10 @@ import java.util.Objects;
  * Parameters for {@code noteTypes.editStructure}: apply ordered structural edits to a note type
  * and persist once. Edits are validated on a copy before saving; removing the last field or
  * template is rejected.
+ *
+ * @param noteType the note type to edit, by id or name
+ * @param edits the structural edits to apply, in order
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record EditStructure(Reference noteType, List<StructureEdit> edits, SessionId session) {

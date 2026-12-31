@@ -6,6 +6,11 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 
 /**
  * Parameters for {@code browser.open}: open the card browser. Runs as an operation.
+ *
+ * @param query the Anki search query to open the browser with, or {@code null} for none
+ * @param sort the sort order to open the browser with, or {@code null} for the browser's own
+ *             default
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Open(String query, Sort sort, SessionId session) {

@@ -10,6 +10,13 @@ import java.util.Objects;
 /**
  * Parameters for {@code deckPresets.update}: rename and/or change a preset's settings. At least
  * one of name or settings must be given.
+ *
+ * @param preset the preset to update, by id or name
+ * @param name the preset's new name, or {@code null} to leave it unchanged
+ * @param settings the settings to change, or {@code null} to leave them unchanged
+ * @param rescheduleFsrs whether to reschedule existing cards under the new settings;
+ *                       {@code null} applies the API default
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Update(Reference preset,

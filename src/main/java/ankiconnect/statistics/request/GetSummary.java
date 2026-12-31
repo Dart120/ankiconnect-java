@@ -6,6 +6,9 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 
 /**
  * Parameters for {@code statistics.getSummary}: read collection or deck statistics.
+ *
+ * @param deck the deck to read statistics for, or {@code null} for the whole collection
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record GetSummary(Reference deck, SessionId session) {

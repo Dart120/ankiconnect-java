@@ -10,6 +10,12 @@ import java.util.Objects;
 /**
  * Parameters for {@code deckPresets.assign}: assign a preset to decks and update their dependent
  * cards.
+ *
+ * @param decks the decks to assign the preset to
+ * @param preset the preset to assign
+ * @param rescheduleFsrs whether to reschedule existing cards under the new preset;
+ *                       {@code null} applies the API default
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Assign(List<Reference> decks, Reference preset, Boolean rescheduleFsrs, SessionId session) {

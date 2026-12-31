@@ -7,6 +7,9 @@ import java.util.Objects;
 
 /**
  * Parameters for {@code packages.import}: import an {@code .apkg} file. Runs as an operation.
+ *
+ * @param path the path of the {@code .apkg} file to import
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Import(String path, SessionId session) {

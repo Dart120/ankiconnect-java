@@ -10,6 +10,11 @@ import java.util.Objects;
  * Parameters for {@code deckPresets.delete}: delete a preset, explicitly reassigning dependent
  * decks first. A replacement is required when the preset is in use; the Default preset cannot be
  * deleted.
+ *
+ * @param preset the preset to delete
+ * @param replacement the preset to reassign dependent decks to, or {@code null} when the
+ *                    preset is not in use
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Delete(Reference preset, Reference replacement, SessionId session) {

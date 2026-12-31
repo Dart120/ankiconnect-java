@@ -8,6 +8,9 @@ import java.util.Objects;
 
 /**
  * Parameters for {@code scheduling.predict}: predict the scheduler's answers for a card.
+ *
+ * @param cardId the card to predict answers for
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Predict(EntityId cardId, SessionId session) {

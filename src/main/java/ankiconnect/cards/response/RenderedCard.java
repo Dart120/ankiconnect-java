@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 /**
  * A rendered card, the result of {@code cards.render}.
  *
+ * @param cardId the rendered card
  * @param questionHtml the rendered question HTML
  * @param answerHtml the rendered answer HTML
  * @param css the card's CSS

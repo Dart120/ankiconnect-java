@@ -4,6 +4,7 @@ import ankiconnect.AnkiConnect;
 import ankiconnect.AnkiConnectException;
 import ankiconnect.AnkiConnectHttpClient;
 import ankiconnect.EndpointGroup;
+import ankiconnect.operations.Operations;
 import ankiconnect.packages.request.Export;
 import ankiconnect.packages.request.Import;
 import ankiconnect.shared.OperationHandle;
@@ -31,7 +32,7 @@ public class Packages extends EndpointGroup {
      * Exports a deck to an {@code .apkg} file ({@code packages.export}).
      *
      * <p>The operation's result is an {@code ExportResult}; track it via
-     * {@link AnkiConnect#waitForOperation}.</p>
+     * {@link Operations#waitForOperation(OperationHandle, java.time.Duration)}.</p>
      *
      * @throws AnkiConnectException if the deck does not exist or the API returns an error
      */
@@ -44,7 +45,7 @@ public class Packages extends EndpointGroup {
      * Imports an {@code .apkg} file ({@code packages.import}).
      *
      * <p>The operation's result is an {@code ImportResult}; track it via
-     * {@link AnkiConnect#waitForOperation}.</p>
+     * {@link Operations#waitForOperation(OperationHandle, java.time.Duration)}.</p>
      *
      * @throws AnkiConnectException if the package does not exist or the API returns an error
      */

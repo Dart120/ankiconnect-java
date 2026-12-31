@@ -10,12 +10,14 @@ import com.fasterxml.jackson.databind.JsonNode;
  * pending. The result shape depends on {@code method} — for example, {@code api.execute} yields
  * a batch result of {@link BatchItem}s — see the method's entry in the API reference.</p>
  *
+ * @param operationId the id of the operation
  * @param method the method the operation runs
  * @param session the collection session pinned for the operation, or {@code null}
  * @param createdAt when the operation was created, as an ISO-8601 string
  * @param updatedAt when the operation was last updated, as an ISO-8601 string
  * @param cancellable whether cancellation is supported
  * @param progress progress information, or {@code null}
+ * @param state the operation's current state
  * @param result the final result once succeeded, as free-form JSON, or {@code null} otherwise
  * @param error the error once failed or cancelled, or {@code null} otherwise
  */

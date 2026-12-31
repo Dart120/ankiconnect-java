@@ -8,6 +8,11 @@ import java.util.Objects;
 
 /**
  * Parameters for {@code scheduling.getDue}: check whether a card is due.
+ *
+ * @param cardId the card to check
+ * @param includeLearnAhead whether to count learning cards within the learn-ahead window as
+ *                          due; {@code null} applies the API default
+ * @param session an optional session to pin the request to
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record GetDue(EntityId cardId, Boolean includeLearnAhead, SessionId session) {
